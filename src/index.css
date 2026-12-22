@@ -1,1 +1,53 @@
 @import "tailwindcss";
+
+@theme {
+  --color-background: #070908;
+  --color-surface: #0d1110;
+  --color-line: #1a231f;
+  --color-line-strong: #222e28;
+  --color-foreground: #f3f4f6;
+  --color-muted: #738079;
+  --color-muted-strong: #8b949e;
+  --color-node: #3a4740;
+  --color-primary: #b4f342;
+  --color-primary-soft: #a3e635;
+
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-primary);
+    color: var(--color-background);
+  }
+}
+
+/* Rótulos técnicos do HUD: mono, caixa alta e espaçamento largo. */
+@utility hud {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Grade técnica sutil usada no fundo das áreas de destaque. */
+@utility hud-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.022) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.022) 1px, transparent 1px);
+  background-size: 64px 64px;
+}

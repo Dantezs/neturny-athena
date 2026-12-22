@@ -1,11 +1,15 @@
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { MainLayout } from './MainLayout'
+import { DashboardPage } from '../features/dashboard/DashboardPage'
 
 export function App() {
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
-        <h1 className="text-2xl font-bold">Neturny Athena</h1>
-      </div>
+      <Routes>
+        <Route element={<MainLayout />}>
+          <Route index element={<DashboardPage />} />
+        </Route>
+      </Routes>
     </BrowserRouter>
   )
 }

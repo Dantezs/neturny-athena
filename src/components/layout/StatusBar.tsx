@@ -1,0 +1,21 @@
+import { AthenaMark } from './AthenaMark'
+
+export function StatusBar() {
+  return (
+    <footer className="flex h-12 shrink-0 items-center border-t border-line">
+      <div className="flex h-full w-14 items-center justify-center border-r border-line md:w-[72px]">
+        <AthenaMark className="h-4 w-4 text-muted" />
+      </div>
+
+      <div className="flex flex-1 items-center gap-2 px-4 md:px-8">
+        <span className="text-[11px] text-muted-strong">Neturny Athena</span>
+        <span className="hud text-[9px] text-muted">v0.1.0</span>
+      </div>
+
+      <div className="hidden items-center gap-3 pr-6 sm:flex">
+        <span className="h-px w-24 bg-line-strong md:w-56" />
+        <span className="h-px w-6 bg-primary" />
+      </div>
+    </footer>
+  )
+}

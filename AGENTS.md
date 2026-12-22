@@ -38,3 +38,10 @@ O principal diferencial da plataforma é conectar conhecimentos por meio de pré
    - Tailwind CSS (v4) com `@tailwindcss/vite`.
    - React Router para navegação baseada em rotas.
    - Lucide React para iconografia.
+
+5. **Identidade Visual e Elementos Gráficos:**
+   - Paleta: fundo `#070908`, superfícies `#0d1110`, bordas `#1a231f`, destaque verde limão `#b4f342`, texto `#f3f4f6`, secundário `#738079`.
+   - Tipografia: `Space Grotesk` (texto e títulos) e `IBM Plex Mono` (rótulos técnicos/HUD).
+   - Elementos gráficos (lua, órbitas, diagramas isométricos) implementados em SVG/CSS, sem Three.js/WebGL.
+   - Layout responsivo desde o início.
+   - Dados de demonstração são temporários e não representam dados reais.
