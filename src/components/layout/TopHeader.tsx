@@ -35,7 +35,7 @@ export function TopHeader() {
   const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
   return (
-    <header className="relative z-20 flex h-14 shrink-0 items-center justify-between border-b border-line px-4 md:h-[56px] md:px-8">
+    <header className="relative z-20 flex h-14 shrink-0 items-center justify-between border-b border-line bg-background/75 px-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.025)] md:h-[56px] md:px-8">
       <div className="flex items-center gap-4">
         <span className="text-[15px] font-semibold uppercase tracking-[0.22em] text-foreground">
           Athena
@@ -45,7 +45,7 @@ export function TopHeader() {
 
       <div className="flex items-center gap-4 md:gap-6">
         <span
-          className="hud hidden text-muted-strong sm:block"
+          className="hud hidden text-muted-strong tabular-nums sm:block"
           title={`Local time · ${localZone}`}
         >
           {localDate} · {localTime}
@@ -72,7 +72,7 @@ export function TopHeader() {
           {menuOpen && (
             <div
               id="header-menu"
-              className="motion-rise absolute right-0 top-[calc(100%+17px)] z-30 w-64 border border-line bg-[#0a0e0d] p-2 shadow-[0_18px_40px_rgba(0,0,0,0.55)]"
+              className="motion-rise absolute right-0 top-[calc(100%+17px)] z-30 w-64 border border-line bg-[#0a0e0d]/90 p-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.04),0_18px_40px_rgba(0,0,0,0.55)] backdrop-blur-md"
             >
               <p className="hud px-3 pb-2 pt-1 text-[8px] tracking-[0.16em] text-muted">
                 Navigation

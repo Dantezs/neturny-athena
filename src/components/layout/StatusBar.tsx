@@ -2,7 +2,7 @@ import { AthenaMark } from './AthenaMark'
 
 export function StatusBar() {
   return (
-    <footer className="flex h-12 shrink-0 items-center border-t border-line">
+    <footer className="flex h-12 shrink-0 items-center border-t border-line bg-background/60 shadow-[inset_0_1px_0_rgb(255_255_255/0.02)]">
       <div className="flex h-full w-14 items-center justify-center border-r border-line md:w-[72px]">
         <AthenaMark className="h-4 w-4 text-muted" />
       </div>

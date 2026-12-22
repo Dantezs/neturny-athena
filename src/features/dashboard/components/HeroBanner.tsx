@@ -2,7 +2,7 @@ import { MoonOrbitVisual } from './MoonOrbitVisual'
 
 export function HeroBanner() {
   return (
-    <section className="hud-grid relative isolate overflow-hidden border-b border-line">
+    <section className="hud-grid hero-surface relative isolate overflow-hidden border-b border-line">
       <div className="relative h-[190px] sm:h-[215px] lg:h-[235px]">
         <MoonOrbitVisual />
 

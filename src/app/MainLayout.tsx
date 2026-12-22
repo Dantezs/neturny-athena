@@ -5,7 +5,7 @@ import { StatusBar } from '../components/layout/StatusBar'
 
 export function MainLayout() {
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+    <div className="athena-shell flex h-dvh flex-col overflow-hidden bg-background text-foreground">
       <div className="flex min-h-0 flex-1">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">

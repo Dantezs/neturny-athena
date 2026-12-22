@@ -6,7 +6,7 @@ import { AthenaMark } from './AthenaMark'
 
 export function Sidebar() {
   return (
-    <aside className="flex w-14 shrink-0 flex-col border-r border-line bg-background md:w-[72px]">
+    <aside className="flex w-14 shrink-0 flex-col border-r border-line bg-background/80 shadow-[inset_-1px_0_0_rgb(255_255_255/0.02)] md:w-[72px]">
       <div className="flex h-14 shrink-0 items-center justify-center md:h-[56px]">
         <AthenaMark className="h-6 w-6 text-foreground" />
       </div>
@@ -23,8 +23,8 @@ export function Sidebar() {
               cn(
                 'relative flex h-[78px] w-full flex-col items-center justify-center gap-2 border-l-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60 md:h-[86px]',
                 isActive
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted hover:text-muted-strong',
+                  ? 'border-primary bg-[linear-gradient(90deg,rgb(180_243_66/0.07),transparent_78%)] text-primary'
+                  : 'border-transparent text-muted hover:bg-white/[0.015] hover:text-muted-strong',
               )
             }
           >
