@@ -98,15 +98,24 @@ const fragmentShader = /* glsl */ `
 
     // Luz rasante vinda da esquerda e um pouco de trás.
     vec3 light = normalize(vec3(-0.82, 0.55, -0.16));
-    float terminator = smoothstep(-0.05, 0.45, dot(flatN, light));
+    float lightDot = dot(flatN, light);
+    float terminator = smoothstep(-0.05, 0.45, lightDot);
     float diffuse = max(dot(n, light), 0.0);
 
     float maria = smoothstep(0.35, 0.7, fbm(p * 2.4 + 4.0));
     float albedo = mix(0.42, 0.68, maria) + (noise(p * 190.0) - 0.5) * 0.22;
     float limb = pow(1.0 - clamp(flatN.z, 0.0, 1.0), 4.0);
 
-    float value = albedo * (diffuse * 0.95 + 0.04) * terminator + limb * terminator * 0.22;
-    gl_FragColor = vec4(vec3(value) * vec3(0.98, 1.0, 0.98), smoothstep(-0.08, 0.2, dot(flatN, light)));
+    // Rebote ambiente verde-neon muito discreto vindo do painel inferior.
+    vec3 bounceDir = normalize(vec3(0.35, -0.35, 0.87));
+    float bounce = pow(clamp(1.0 - lightDot, 0.0, 1.0), 2.2)
+      * (0.35 + 0.65 * max(dot(flatN, bounceDir), 0.0));
+    vec3 bounceColor = vec3(0.70, 0.95, 0.26);
+
+    float value = albedo * (diffuse * 0.95 + 0.04) * terminator + limb * terminator * 0.18;
+    vec3 color = vec3(value) * vec3(0.98, 1.0, 0.98) + bounceColor * bounce * albedo * 0.055;
+    float alpha = max(smoothstep(-0.08, 0.2, lightDot), bounce * 0.09);
+    gl_FragColor = vec4(color, alpha);
   }
 `
 
@@ -143,7 +152,7 @@ function MoonScene({ active }: { active: boolean }) {
   return (
     <group position={[offsetX - size.width / 2, size.height / 2 - offsetY, 0]} scale={scale}>
       <mesh ref={moonRef} position={[MOON_CENTER_X, -MOON_CENTER_Y, 0]} rotation={[0.12, 0.5, 0]}>
-        <sphereGeometry args={[MOON_RADIUS, 128, 96]} />
+        <sphereGeometry args={[MOON_RADIUS, 96, 64]} />
         <shaderMaterial
           vertexShader={vertexShader}
           fragmentShader={fragmentShader}
@@ -175,6 +184,18 @@ function OrbitOverlay() {
     >
       <g fill="none" stroke="#fff" strokeWidth="1" vectorEffect="non-scaling-stroke">
         <ellipse cx="856" cy="97" rx="189" ry="48" transform="rotate(-15 856 97)" opacity="0.55" />
+        <ellipse
+          className="orbit-sweep"
+          cx="856"
+          cy="97"
+          rx="189"
+          ry="48"
+          transform="rotate(-15 856 97)"
+          stroke="#b4f342"
+          pathLength="100"
+          strokeDasharray="0.9 99.1"
+          opacity="0.6"
+        />
         <ellipse cx="875" cy="89" rx="210" ry="62" transform="rotate(-15 875 89)" opacity="0.25" />
         <path d="M919 -60V240" opacity="0.3" />
         <path d="M1075 0V240M640 70H1280M640 177H1280M1161 0V240" opacity="0.05" />
@@ -197,7 +218,7 @@ export default function MoonOrbitCanvas() {
         orthographic
         flat
         frameloop={inView ? 'always' : 'demand'}
-        dpr={[1, 1.5]}
+        dpr={[1, 1.25]}
         camera={{ position: [0, 0, 2000], zoom: 1, near: 0.1, far: 5000 }}
         gl={{ alpha: true, antialias: true, powerPreference: 'low-power', stencil: false }}
         style={{ background: 'transparent' }}

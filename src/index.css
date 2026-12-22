@@ -88,10 +88,8 @@
     inset 0 1px 0 rgb(255 255 255 / 0.035),
     inset 0 0 0 1px rgb(180 243 66 / 0.012),
     0 12px 30px -20px rgb(0 0 0 / 0.9);
-}
 
-/* Ticks de registro discretos nos cantos dos cards. */
-@utility card-surface {
+  /* Ticks de registro discretos nos cantos dos cards. */
   &::before,
   &::after {
     content: "";
@@ -169,6 +167,15 @@
   }
 }
 
+@keyframes athena-orbit {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .motion-rise {
     animation: athena-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -190,5 +197,9 @@
 
   .motion-twinkle {
     animation: athena-twinkle 3.6s ease-in-out infinite;
+  }
+
+  .orbit-sweep {
+    animation: athena-orbit 46s linear infinite;
   }
 }
