@@ -21,14 +21,22 @@ for (let i = 0; i < 16; i += 1) {
   }
 }
 
-const EDGE_COUNT = EDGES.length
+
 const PROJECTION_SCALE = 38
+const GROUP_ROTATION: [number, number, number] = [0.5, 0.72, 0]
+const GROUP_EULER = new THREE.Euler(...GROUP_ROTATION)
+const COLOR_FAR = new THREE.Color('#77827c')
+const COLOR_NEAR = new THREE.Color('#e4e9e4')
+const COLOR_ACCENT = new THREE.Color('#b4f342')
 
 function TesseractScene({ active }: { active: boolean }) {
   const geometry = useMemo(() => {
     const result = new THREE.BufferGeometry()
-    const positions = new Float32Array(EDGE_COUNT * 2 * 3)
+    const positions = new Float32Array(VERTICES_4D.length * 3)
+    const colors = new Float32Array(VERTICES_4D.length * 3)
     result.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    result.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    result.setIndex(EDGES.flatMap(([from, to]) => [from, to]))
     return result
   }, [])
 
@@ -37,6 +45,11 @@ function TesseractScene({ active }: { active: boolean }) {
     () => Array.from({ length: 16 }, () => new THREE.Vector3()),
     [],
   )
+  const viewPositions = useMemo(
+    () => Array.from({ length: 16 }, () => new THREE.Vector3()),
+    [],
+  )
+  const scratchColor = useMemo(() => new THREE.Color(), [])
 
   useEffect(() => () => geometry.dispose(), [geometry])
 
@@ -69,24 +82,41 @@ function TesseractScene({ active }: { active: boolean }) {
         y1 * factor * PROJECTION_SCALE,
         z * factor * PROJECTION_SCALE,
       )
+      viewPositions[i].copy(projected[i]).applyEuler(GROUP_EULER)
     }
 
-    const attribute = geometry.getAttribute('position') as THREE.BufferAttribute
-    for (let edgeIndex = 0; edgeIndex < EDGE_COUNT; edgeIndex += 1) {
-      const [from, to] = EDGES[edgeIndex]
-      const a = projected[from]
-      const b = projected[to]
-
-      attribute.setXYZ(edgeIndex * 2, a.x, a.y, a.z)
-      attribute.setXYZ(edgeIndex * 2 + 1, b.x, b.y, b.z)
+    let minDepth = Infinity
+    let maxDepth = -Infinity
+    for (let i = 0; i < viewPositions.length; i += 1) {
+      const depth = viewPositions[i].z
+      if (depth < minDepth) minDepth = depth
+      if (depth > maxDepth) maxDepth = depth
     }
-    attribute.needsUpdate = true
+    const depthRange = Math.max(maxDepth - minDepth, 0.0001)
+
+    const positionAttribute = geometry.getAttribute('position') as THREE.BufferAttribute
+    const colorAttribute = geometry.getAttribute('color') as THREE.BufferAttribute
+
+    for (let i = 0; i < viewPositions.length; i += 1) {
+      const localPosition = projected[i]
+      const depth = THREE.MathUtils.clamp((viewPositions[i].z - minDepth) / depthRange, 0, 1)
+      const closeness = Math.pow(depth, 1.35)
+      const accentMix = depth > 0.62 ? Math.pow((depth - 0.62) / 0.38, 2) * 0.32 : 0
+
+      scratchColor.copy(COLOR_FAR).lerp(COLOR_NEAR, closeness).lerp(COLOR_ACCENT, accentMix)
+
+      positionAttribute.setXYZ(i, localPosition.x, localPosition.y, localPosition.z)
+      colorAttribute.setXYZ(i, scratchColor.r, scratchColor.g, scratchColor.b)
+    }
+
+    positionAttribute.needsUpdate = true
+    colorAttribute.needsUpdate = true
   })
 
   return (
-    <group rotation={[0.5, 0.72, 0]} visible={active}>
+    <group rotation={GROUP_ROTATION} visible={active}>
       <lineSegments geometry={geometry}>
-        <lineBasicMaterial color="#cfd5d1" transparent opacity={0.5} depthWrite={false} />
+        <lineBasicMaterial vertexColors transparent opacity={0.56} depthWrite={false} />
       </lineSegments>
     </group>
   )

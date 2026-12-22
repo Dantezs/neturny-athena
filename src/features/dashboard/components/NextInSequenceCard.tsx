@@ -30,7 +30,7 @@ export function NextInSequenceCard({ next }: NextInSequenceCardProps) {
           </p>
           <div className="mt-3 flex items-center gap-1.5 text-muted">
             <Clock className="h-3 w-3" />
-            <span className="hud text-[9px] tracking-[0.12em]">
+            <span className="hud text-[9px] tracking-[0.12em] tabular-nums">
               ~ {next.estimatedMinutes} min
             </span>
           </div>
@@ -39,7 +39,7 @@ export function NextInSequenceCard({ next }: NextInSequenceCardProps) {
         <Link
           to="/paths"
           aria-label={`Open next in sequence: ${next.title}`}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-strong text-foreground/80 transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e0d]"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-strong text-foreground/80 transition-[color,border-color,background-color,transform] duration-200 hover:border-primary hover:bg-white/[0.02] hover:text-primary active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e0d]"
         >
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>

@@ -62,7 +62,7 @@ export function CurrentlyStudyingCard({ study }: CurrentlyStudyingCardProps) {
           <Link
             to="/paths"
             aria-label={`Continue lesson: ${study.title}`}
-            className="mt-3 inline-flex h-[30px] items-center gap-2 bg-primary px-3.5 text-background transition-[background-color,transform] duration-200 hover:bg-primary-soft active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e0d]"
+            className="mt-3 inline-flex h-[30px] items-center gap-2 bg-primary px-3.5 text-background shadow-[inset_0_1px_0_rgb(255_255_255/0.28)] transition-[background-color,transform] duration-200 hover:bg-primary-soft active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e0d]"
           >
             <Play className="h-2.5 w-2.5 fill-current" />
             <span className="hud text-[10px] font-semibold tracking-[0.14em]">

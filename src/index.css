@@ -16,6 +16,10 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  --ease-athena: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @layer base {
   html {
     color-scheme: dark;
@@ -178,17 +182,17 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .motion-rise {
-    animation: athena-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: athena-rise 520ms var(--ease-athena) both;
   }
 
   .motion-bar {
     transform-origin: bottom;
-    animation: athena-bar-grow 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: athena-bar-grow 760ms var(--ease-athena) both;
   }
 
   .motion-progress {
     transform-origin: left;
-    animation: athena-progress 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: athena-progress 900ms var(--ease-athena) both;
   }
 
   .motion-pulse {

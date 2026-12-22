@@ -24,7 +24,9 @@ export function WeeklyActivityCard({ activity }: WeeklyActivityCardProps) {
                 <div
                   className={cn(
                     'motion-bar w-full',
-                    day.active ? 'bg-primary' : 'bg-[#232a26]',
+                    day.active
+                      ? 'bg-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.32)]'
+                      : 'bg-[#232a26] shadow-[inset_0_1px_0_rgb(255_255_255/0.035)]',
                   )}
                   style={{
                     height: `${day.height}%`,
@@ -45,7 +47,7 @@ export function WeeklyActivityCard({ activity }: WeeklyActivityCardProps) {
         </div>
 
         <div className="flex flex-col items-start pb-5">
-          <span className="text-[27px] font-medium leading-none tracking-tight text-foreground">
+          <span className="text-[27px] font-medium leading-none tracking-tight text-foreground tabular-nums">
             {formatDuration(activity.totalMinutes)}
           </span>
           <span className="hud mt-2.5 text-[8.5px] tracking-[0.16em] text-muted">

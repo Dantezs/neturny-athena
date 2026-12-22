@@ -11,11 +11,13 @@ type MapNodeProps = {
 
 function MapNode({ lines, dot }: MapNodeProps) {
   return (
-    <div className="relative flex min-h-11 items-center justify-center rounded-[3px] border border-line-strong bg-[#0a0e0d] px-3.5 py-2 text-center">
+    <div className="relative flex min-h-11 items-center justify-center rounded-[3px] border border-line-strong bg-[#0a0e0d] px-3.5 py-2 text-center shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]">
       <span
         className={cn(
           'absolute right-1.5 top-1.5 h-1 w-1 rounded-full',
-          dot === 'primary' ? 'bg-primary' : 'bg-foreground/75',
+          dot === 'primary'
+            ? 'bg-primary shadow-[0_0_4px_rgb(180_243_66/0.35)]'
+            : 'bg-foreground/75',
         )}
       />
       <span className="text-[10.5px] leading-[1.25] text-foreground/90">
@@ -57,7 +59,7 @@ export function KnowledgeMapCard({ map }: KnowledgeMapCardProps) {
         <div className="relative mx-auto flex w-full min-w-[420px] max-w-[470px] items-center pb-14 pt-4">
           {/* Nó atual */}
           <div className="relative flex flex-col items-center">
-            <div className="relative flex h-11 w-[52px] items-center justify-center rounded-[3px] border border-primary bg-[#0a0e0d]">
+            <div className="relative flex h-11 w-[52px] items-center justify-center rounded-[3px] border border-primary bg-[#0a0e0d] shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_0_0_1px_rgb(180_243_66/0.06)]">
               <span className="text-[17px] font-medium leading-none text-foreground">
                 {map.currentCode}
               </span>

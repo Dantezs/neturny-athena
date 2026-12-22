@@ -36,7 +36,7 @@ export function RecentActivityCard({ activities, now }: RecentActivityCardProps)
             <span className="flex-1 text-[11px] leading-snug text-foreground/80">
               {activity.text}
             </span>
-            <span className="hud shrink-0 text-[9px] tracking-[0.06em] text-muted">
+            <span className="hud shrink-0 text-[9px] tracking-[0.06em] text-muted tabular-nums">
               {formatRelativeTime(activity.occurredAt, now)}
             </span>
           </li>
