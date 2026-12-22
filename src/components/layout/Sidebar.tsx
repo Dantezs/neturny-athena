@@ -1,20 +1,8 @@
-import { BookOpen, LayoutGrid, Network, Settings, SquarePen, Power } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { Link, NavLink } from 'react-router-dom'
+import { Settings, Power } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { navItems } from '../../app/navigation'
 import { AthenaMark } from './AthenaMark'
-
-type NavItem = {
-  label: string
-  icon: LucideIcon
-  active?: boolean
-}
-
-const navItems: NavItem[] = [
-  { label: 'Overview', icon: LayoutGrid, active: true },
-  { label: 'Paths', icon: Network },
-  { label: 'Library', icon: BookOpen },
-  { label: 'Notes', icon: SquarePen },
-]
 
 export function Sidebar() {
   return (
@@ -24,36 +12,44 @@ export function Sidebar() {
       </div>
 
       <nav aria-label="Navegação principal" className="flex flex-col">
-        {navItems.map(({ label, icon: Icon, active }) => (
-          <button
-            key={label}
-            type="button"
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              'relative flex h-[78px] w-full flex-col items-center justify-center gap-2 border-l-2 transition-colors md:h-[86px]',
-              active
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted hover:text-muted-strong',
-            )}
+        {navItems.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            aria-label={label}
+            title={label}
+            className={({ isActive }) =>
+              cn(
+                'relative flex h-[78px] w-full flex-col items-center justify-center gap-2 border-l-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60 md:h-[86px]',
+                isActive
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted hover:text-muted-strong',
+              )
+            }
           >
             <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
             <span className="hud hidden text-[9px] md:block">{label}</span>
-          </button>
+          </NavLink>
         ))}
       </nav>
 
       <div className="mt-auto flex flex-col items-center gap-5 pb-6 pt-4">
-        <button
-          type="button"
+        <Link
+          to="/settings"
           aria-label="Configurações"
-          className="text-muted transition-colors hover:text-muted-strong"
+          title="Settings — placeholder"
+          className="text-muted transition-colors hover:text-muted-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60"
         >
           <Settings className="h-[18px] w-[18px]" strokeWidth={1.5} />
-        </button>
+        </Link>
         <button
           type="button"
-          aria-label="Sair"
-          className="text-muted transition-colors hover:text-muted-strong"
+          aria-label="Sair — indisponível nesta versão"
+          aria-disabled="true"
+          disabled
+          title="Sign out is unavailable — no account system yet"
+          className="cursor-not-allowed text-muted"
         >
           <Power className="h-[18px] w-[18px]" strokeWidth={1.5} />
         </button>

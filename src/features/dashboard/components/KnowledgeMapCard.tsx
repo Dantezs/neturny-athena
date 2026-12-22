@@ -1,10 +1,12 @@
+import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { cn } from '../../../lib/utils'
+import type { KnowledgeMapData, KnowledgeMapNode } from '../../../domain/dashboard'
 import { CardHeader } from './CardHeader'
 
 type MapNodeProps = {
   lines: string[]
-  dot: 'primary' | 'light'
+  dot: KnowledgeMapNode['dot']
 }
 
 function MapNode({ lines, dot }: MapNodeProps) {
@@ -27,16 +29,27 @@ function MapNode({ lines, dot }: MapNodeProps) {
   )
 }
 
-export function KnowledgeMapCard() {
+type KnowledgeMapCardProps = {
+  map: KnowledgeMapData
+}
+
+export function KnowledgeMapCard({ map }: KnowledgeMapCardProps) {
   return (
-    <article className="card-surface flex min-w-0 flex-col p-4 md:p-[18px]">
+    <article
+      className="card-surface motion-rise flex min-w-0 flex-col p-4 md:p-[18px]"
+      style={{ animationDelay: '90ms' }}
+    >
       <CardHeader
         title="Knowledge Map"
         right={
-          <span className="hud flex items-center gap-1.5 text-[10px] tracking-[0.14em] text-muted-strong">
+          <Link
+            to="/paths"
+            aria-label="Explore knowledge map"
+            className="hud flex items-center gap-1.5 text-[10px] tracking-[0.14em] text-muted-strong transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e0d]"
+          >
             Explore
             <ArrowRight className="h-3 w-3" />
-          </span>
+          </Link>
         }
       />
 
@@ -46,24 +59,24 @@ export function KnowledgeMapCard() {
           <div className="relative flex flex-col items-center">
             <div className="relative flex h-11 w-[52px] items-center justify-center rounded-[3px] border border-primary bg-[#0a0e0d]">
               <span className="text-[17px] font-medium leading-none text-foreground">
-                C
+                {map.currentCode}
               </span>
               <span className="absolute right-1.5 top-1.5 h-1 w-1 rounded-full bg-primary" />
             </div>
             <div className="absolute left-1/2 top-full flex -translate-x-1/2 flex-col items-center">
               <span className="h-7 w-px border-l border-dashed border-primary/60" />
               <span className="hud whitespace-nowrap text-[8px] tracking-[0.16em] text-primary">
-                You are here
+                {map.currentLabel}
               </span>
             </div>
           </div>
 
-          <span className="h-px min-w-3 flex-1 bg-line-strong" />
-          <MapNode lines={['Computer', 'Architecture']} dot="primary" />
-          <span className="h-px min-w-3 flex-1 bg-line-strong" />
-          <MapNode lines={['Operating', 'Systems']} dot="light" />
-          <span className="h-px min-w-3 flex-1 bg-line-strong" />
-          <MapNode lines={['AI', 'Systems']} dot="primary" />
+          {map.nodes.map((node) => (
+            <div key={node.id} className="contents">
+              <span className="h-px min-w-3 flex-1 bg-line-strong" />
+              <MapNode lines={node.lines} dot={node.dot} />
+            </div>
+          ))}
         </div>
       </div>
     </article>

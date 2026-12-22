@@ -1,6 +1,41 @@
+import { useEffect, useRef, useState } from 'react'
+import { NavLink } from 'react-router-dom'
+import { cn } from '../../lib/utils'
+import { formatLocalDate, formatLocalTime } from '../../domain/dashboard'
+import { navItems } from '../../app/navigation'
+import { useLocalNow } from '../../lib/hooks/useLocalNow'
+
 export function TopHeader() {
+  const now = useLocalNow()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!menuOpen) return
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
+
+  const localDate = formatLocalDate(now)
+  const localTime = formatLocalTime(now)
+  const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4 md:h-[56px] md:px-8">
+    <header className="relative z-20 flex h-14 shrink-0 items-center justify-between border-b border-line px-4 md:h-[56px] md:px-8">
       <div className="flex items-center gap-4">
         <span className="text-[15px] font-semibold uppercase tracking-[0.22em] text-foreground">
           Athena
@@ -9,23 +44,66 @@ export function TopHeader() {
       </div>
 
       <div className="flex items-center gap-4 md:gap-6">
-        <span className="hud hidden text-muted-strong sm:block">
-          Mon, Dec 22, 2026
+        <span
+          className="hud hidden text-muted-strong sm:block"
+          title={`Local time · ${localZone}`}
+        >
+          {localDate} · {localTime}
         </span>
 
         <span className="flex items-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(180,243,66,0.7)]" />
+          <span className="motion-pulse h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(180,243,66,0.7)]" />
           <span className="hud text-muted-strong">Online</span>
         </span>
 
-        <button
-          type="button"
-          aria-label="Abrir menu"
-          className="flex w-6 flex-col items-end gap-[5px] py-1 text-muted-strong transition-colors hover:text-foreground"
-        >
-          <span className="h-px w-6 bg-current" />
-          <span className="h-px w-3.5 bg-current" />
-        </button>
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={menuOpen}
+            aria-controls="header-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="flex w-6 flex-col items-end gap-[5px] py-1 text-muted-strong transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60"
+          >
+            <span className="h-px w-6 bg-current" />
+            <span className="h-px w-3.5 bg-current" />
+          </button>
+
+          {menuOpen && (
+            <div
+              id="header-menu"
+              className="motion-rise absolute right-0 top-[calc(100%+17px)] z-30 w-64 border border-line bg-[#0a0e0d] p-2 shadow-[0_18px_40px_rgba(0,0,0,0.55)]"
+            >
+              <p className="hud px-3 pb-2 pt-1 text-[8px] tracking-[0.16em] text-muted">
+                Navigation
+              </p>
+
+              {navItems.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={to === '/'}
+                  onClick={() => setMenuOpen(false)}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center gap-3 px-3 py-2 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60',
+                      isActive
+                        ? 'text-primary'
+                        : 'text-muted-strong hover:text-foreground',
+                    )
+                  }
+                >
+                  <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  {label}
+                </NavLink>
+              ))}
+
+              <p className="mt-1 border-t border-line px-3 pb-1 pt-2.5 text-[10px] leading-snug text-muted">
+                Sections marked as placeholder are not implemented yet. No data is saved.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   )

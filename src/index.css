@@ -61,3 +61,79 @@
     linear-gradient(to bottom, rgb(255 255 255 / 0.028) 1px, transparent 1px);
   background-size: 16px 16px;
 }
+
+/* Animações sutis — aplicadas apenas quando o usuário não pediu movimento reduzido. */
+@keyframes athena-rise {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes athena-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes athena-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes athena-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 8px rgb(180 243 66 / 0.7);
+  }
+  50% {
+    opacity: 0.72;
+    box-shadow: 0 0 3px rgb(180 243 66 / 0.35);
+  }
+}
+
+@keyframes athena-twinkle {
+  0%,
+  100% {
+    opacity: var(--twinkle-min, 0.45);
+  }
+  50% {
+    opacity: var(--twinkle-max, 0.95);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-rise {
+    animation: athena-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .motion-bar {
+    transform-origin: bottom;
+    animation: athena-bar-grow 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .motion-progress {
+    transform-origin: left;
+    animation: athena-progress 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .motion-pulse {
+    animation: athena-pulse 2.8s ease-in-out infinite;
+  }
+
+  .motion-twinkle {
+    animation: athena-twinkle 3.6s ease-in-out infinite;
+  }
+}
