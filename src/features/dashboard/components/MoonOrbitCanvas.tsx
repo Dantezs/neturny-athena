@@ -1,241 +1,189 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useInView } from '../../../lib/hooks/useInView'
 
+// Medidas tiradas da referência (canto inferior direito como âncora).
 const VIEWBOX_WIDTH = 1280
 const VIEWBOX_HEIGHT = 240
-const MOON_CENTER_X = 885
-const MOON_CENTER_Y = 270
-const MOON_RADIUS = 240
+const MOON_CENTER_X = 981
+const MOON_CENTER_Y = 406
+const MOON_RADIUS = 366
 
-type RingSpec = {
-  cx: number
-  cy: number
-  rx: number
-  ry: number
-  tilt: number
-  opacity: number
-}
-
-const RINGS: RingSpec[] = [
-  { cx: 895, cy: 160, rx: 300, ry: 90, tilt: -18, opacity: 0.18 },
-  { cx: 955, cy: 135, rx: 360, ry: 118, tilt: -12, opacity: 0.11 },
-  { cx: 855, cy: 185, rx: 250, ry: 66, tilt: -26, opacity: 0.08 },
-]
-
-function createSeededRandom(seed: number) {
-  let state = seed
-  return () => {
-    state = (state * 1664525 + 1013904223) % 4294967296
-    return state / 4294967296
+const vertexShader = /* glsl */ `
+  varying vec3 vPos;
+  varying mat3 vRotation;
+  void main() {
+    vPos = normalize(position);
+    vRotation = mat3(
+      normalize(modelMatrix[0].xyz),
+      normalize(modelMatrix[1].xyz),
+      normalize(modelMatrix[2].xyz)
+    );
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
-}
+`
 
-/**
- * Textura lunar procedural gerada uma única vez em canvas 2D (baixo custo).
- */
-function createMoonTexture() {
-  const width = 512
-  const height = 256
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
+const fragmentShader = /* glsl */ `
+  varying vec3 vPos;
+  varying mat3 vRotation;
 
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return null
+  vec3 hash3(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.xxy + p.yxx) * p.zyx);
+  }
 
-  const base = ctx.createLinearGradient(0, 0, width, height)
-  base.addColorStop(0, '#7d817c')
-  base.addColorStop(0.5, '#696d68')
-  base.addColorStop(1, '#5d615c')
-  ctx.fillStyle = base
-  ctx.fillRect(0, 0, width, height)
+  float noise(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash3(i).x, hash3(i + vec3(1,0,0)).x, f.x),
+          mix(hash3(i + vec3(0,1,0)).x, hash3(i + vec3(1,1,0)).x, f.x), f.y),
+      mix(mix(hash3(i + vec3(0,0,1)).x, hash3(i + vec3(1,0,1)).x, f.x),
+          mix(hash3(i + vec3(0,1,1)).x, hash3(i + vec3(1,1,1)).x, f.x), f.y),
+      f.z);
+  }
 
-  const random = createSeededRandom(42)
-
-  // Manchas escuras (maria), repetidas nas bordas para evitar costura no equador.
-  for (let i = 0; i < 26; i += 1) {
-    const x = random() * width
-    const y = 20 + random() * (height - 40)
-    const radiusX = 18 + random() * 52
-    const radiusY = 12 + random() * 30
-    const alpha = 0.08 + random() * 0.18
-
-    for (const offset of [-width, 0, width]) {
-      const gradient = ctx.createRadialGradient(x + offset, y, 2, x + offset, y, radiusX)
-      gradient.addColorStop(0, `rgba(28, 32, 30, ${alpha})`)
-      gradient.addColorStop(0.65, `rgba(34, 38, 36, ${alpha * 0.55})`)
-      gradient.addColorStop(1, 'rgba(34, 38, 36, 0)')
-      ctx.save()
-      ctx.translate(x + offset, y)
-      ctx.scale(1, radiusY / radiusX)
-      ctx.translate(-(x + offset), -y)
-      ctx.fillStyle = gradient
-      ctx.beginPath()
-      ctx.arc(x + offset, y, radiusX, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.restore()
+  float fbm(vec3 p) {
+    float sum = 0.0;
+    float amp = 0.5;
+    for (int i = 0; i < 4; i++) {
+      sum += amp * noise(p);
+      p *= 2.13;
+      amp *= 0.5;
     }
+    return sum;
   }
 
-  // Crateras sutis com aro claro e interior escuro.
-  for (let i = 0; i < 90; i += 1) {
-    const x = random() * width
-    const y = random() * height
-    const r = 1.2 + random() * 7
-    for (const offset of [-width, 0, width]) {
-      ctx.beginPath()
-      ctx.fillStyle = `rgba(20, 24, 22, ${0.08 + random() * 0.12})`
-      ctx.arc(x + offset, y, r, 0, Math.PI * 2)
-      ctx.fill()
-
-      ctx.beginPath()
-      ctx.strokeStyle = `rgba(220, 226, 220, ${0.05 + random() * 0.1})`
-      ctx.lineWidth = 0.8
-      ctx.arc(x + offset + r * 0.18, y + r * 0.18, r, 0, Math.PI * 2)
-      ctx.stroke()
+  float craters(vec3 p, float freq) {
+    vec3 x = p * freq;
+    vec3 base = floor(x - 0.5);
+    float h = 0.0;
+    for (int i = 0; i < 8; i++) {
+      vec3 cell = base + vec3(float(i & 1), float((i >> 1) & 1), float((i >> 2) & 1));
+      vec3 rnd = hash3(cell);
+      float r = 0.12 + 0.21 * rnd.x * rnd.x;
+      float t = length(x - cell - hash3(cell + 19.7)) / r;
+      if (t < 1.5) {
+        float bowl = min(t * t - 1.0, 0.0);
+        float rim = exp(-pow((t - 1.0) * 4.0, 2.0)) * smoothstep(1.5, 1.2, t);
+        h += (bowl * 0.6 + rim * 0.45) * r / freq;
+      }
     }
+    return h;
   }
 
-  // Granulação fina.
-  for (let i = 0; i < 2600; i += 1) {
-    const x = random() * width
-    const y = random() * height
-    const bright = random() > 0.5
-    ctx.fillStyle = bright
-      ? `rgba(235, 240, 235, ${0.02 + random() * 0.05})`
-      : `rgba(10, 14, 12, ${0.02 + random() * 0.07})`
-    ctx.fillRect(x, y, 1 + random() * 1.5, 1 + random() * 1.5)
+  float terrain(vec3 p) {
+    vec3 warped = p + (noise(p * 11.0) - 0.5) * 0.025;
+    return fbm(p * 5.0) * 0.045
+      + fbm(p * 28.0) * 0.012
+      + craters(warped, 7.0) * 0.32
+      + craters(warped, 19.0) * 0.38
+      + craters(warped, 47.0) * 0.4;
   }
 
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.wrapS = THREE.RepeatWrapping
-  texture.anisotropy = 1
-  return texture
-}
+  void main() {
+    vec3 p = normalize(vPos);
+    vec3 t1 = normalize(cross(p, vec3(0.31, 0.95, 0.07)));
+    vec3 t2 = cross(p, t1);
+    float e = 0.0018;
+    float h = terrain(p);
+    vec2 slope = vec2(terrain(p + t1 * e) - h, terrain(p + t2 * e) - h) / e;
 
-function buildRingGeometry({ cx, cy, rx, ry, tilt }: RingSpec) {
-  const segments = 96
-  const tiltX = Math.asin(Math.min(1, ry / rx))
-  const cosTiltX = Math.cos(tiltX)
-  const sinTiltX = Math.sin(tiltX)
-  const rotationZ = (-tilt * Math.PI) / 180
-  const cosZ = Math.cos(rotationZ)
-  const sinZ = Math.sin(rotationZ)
+    vec3 bumped = normalize(p - (t1 * slope.x + t2 * slope.y) * 1.1);
+    vec3 n = normalize(vRotation * bumped);
+    vec3 flatN = normalize(vRotation * p);
 
-  const points: THREE.Vector3[] = []
-  for (let i = 0; i < segments; i += 1) {
-    const angle = (i / segments) * Math.PI * 2
-    const x = rx * Math.cos(angle)
-    const y = -rx * Math.sin(angle) * sinTiltX
-    const z = rx * Math.sin(angle) * cosTiltX
+    // Luz rasante vinda da esquerda e um pouco de trás.
+    vec3 light = normalize(vec3(-0.82, 0.55, -0.16));
+    float terminator = smoothstep(-0.05, 0.45, dot(flatN, light));
+    float diffuse = max(dot(n, light), 0.0);
 
-    const rotatedX = x * cosZ - y * sinZ
-    const rotatedY = x * sinZ + y * cosZ
+    float maria = smoothstep(0.35, 0.7, fbm(p * 2.4 + 4.0));
+    float albedo = mix(0.42, 0.68, maria) + (noise(p * 190.0) - 0.5) * 0.22;
+    float limb = pow(1.0 - clamp(flatN.z, 0.0, 1.0), 4.0);
 
-    points.push(new THREE.Vector3(cx + rotatedX, -(cy + rotatedY), z))
+    float value = albedo * (diffuse * 0.95 + 0.04) * terminator + limb * terminator * 0.22;
+    gl_FragColor = vec4(vec3(value) * vec3(0.98, 1.0, 0.98), smoothstep(-0.08, 0.2, dot(flatN, light)));
   }
-
-  const geometry = new THREE.BufferGeometry().setFromPoints(points)
-  return geometry
-}
+`
 
 function MoonScene({ active }: { active: boolean }) {
   const { size } = useThree()
   const moonRef = useRef<THREE.Mesh>(null)
-  const parallaxRef = useRef<THREE.Group>(null)
   const pointer = useRef({ x: 0, y: 0 })
-  const smoothed = useRef({ x: 0, y: 0 })
-
-  const texture = useMemo(() => createMoonTexture(), [])
-  const ringGeometries = useMemo(() => RINGS.map(buildRingGeometry), [])
 
   useEffect(() => {
-    return () => {
-      texture?.dispose()
-      ringGeometries.forEach((geometry) => geometry.dispose())
-    }
-  }, [texture, ringGeometries])
-
-  useEffect(() => {
-    if (!active) return
-    const finePointer = window.matchMedia('(pointer: fine)').matches
-    if (!finePointer) return
-
+    if (!active || !window.matchMedia('(pointer: fine)').matches) return
     const onPointerMove = (event: PointerEvent) => {
       pointer.current.x = (event.clientX / window.innerWidth) * 2 - 1
       pointer.current.y = (event.clientY / window.innerHeight) * 2 - 1
     }
-
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     return () => window.removeEventListener('pointermove', onPointerMove)
   }, [active])
 
   useFrame((_, delta) => {
+    const moon = moonRef.current
+    if (!moon) return
     const dt = Math.min(delta, 0.05)
     const ease = Math.min(1, dt * 3)
-
-    smoothed.current.x += (pointer.current.x - smoothed.current.x) * ease
-    smoothed.current.y += (pointer.current.y - smoothed.current.y) * ease
-
-    if (moonRef.current) {
-      moonRef.current.rotation.y += dt * 0.03
-    }
-
-    if (parallaxRef.current) {
-      parallaxRef.current.position.x = smoothed.current.x * 4
-      parallaxRef.current.position.y = -smoothed.current.y * 2.5
-    }
+    moon.rotation.y += dt * 0.015
+    moon.position.x += (MOON_CENTER_X + pointer.current.x * 4 - moon.position.x) * ease
+    moon.position.y += (-MOON_CENTER_Y - pointer.current.y * 2.5 - moon.position.y) * ease
   })
 
   const rawScale = Math.max(size.width / VIEWBOX_WIDTH, size.height / VIEWBOX_HEIGHT)
-  const scaleFactor = size.width < 640 ? 0.7 : 1
-  const scale = rawScale * scaleFactor
+  const scale = rawScale * (size.width < 640 ? 0.7 : 1)
   const offsetX = size.width - VIEWBOX_WIDTH * scale
   const offsetY = size.height - VIEWBOX_HEIGHT * scale
 
   return (
-    <>
-      <ambientLight intensity={0.08} />
-      <directionalLight position={[-560, 580, 320]} intensity={3.6} color="#f1f4ee" />
-      <directionalLight position={[260, -120, 180]} intensity={0.06} color="#8d968e" />
+    <group position={[offsetX - size.width / 2, size.height / 2 - offsetY, 0]} scale={scale}>
+      <mesh ref={moonRef} position={[MOON_CENTER_X, -MOON_CENTER_Y, 0]} rotation={[0.12, 0.5, 0]}>
+        <sphereGeometry args={[MOON_RADIUS, 128, 96]} />
+        <shaderMaterial
+          vertexShader={vertexShader}
+          fragmentShader={fragmentShader}
+          transparent
+        />
+      </mesh>
+    </group>
+  )
+}
 
-      <group
-        position={[offsetX - size.width / 2, size.height / 2 - offsetY, 0]}
-        scale={scale}
-      >
-        <group ref={parallaxRef}>
-          <mesh
-            ref={moonRef}
-            position={[MOON_CENTER_X, -MOON_CENTER_Y, 0]}
-            rotation={[0.12, 0.5, 0]}
-          >
-            <sphereGeometry args={[MOON_RADIUS, 48, 32]} />
-            <meshStandardMaterial
-              map={texture ?? undefined}
-              bumpMap={texture ?? undefined}
-              bumpScale={1.2}
-              color="#b9beb8"
-              roughness={0.97}
-              metalness={0}
-            />
-          </mesh>
+function Sparkle({ x, y, size }: { x: number; y: number; size: number }) {
+  const s = size
+  const k = size * 0.14
+  return (
+    <path
+      fill="#fff"
+      d={`M${x} ${y - s}L${x + k} ${y - k}L${x + s} ${y}L${x + k} ${y + k}L${x} ${y + s}L${x - k} ${y + k}L${x - s} ${y}L${x - k} ${y - k}Z`}
+    />
+  )
+}
 
-          {ringGeometries.map((geometry, index) => (
-            <lineLoop key={RINGS[index].cx} geometry={geometry}>
-              <lineBasicMaterial
-                color="#ffffff"
-                transparent
-                opacity={RINGS[index].opacity}
-                depthWrite={false}
-              />
-            </lineLoop>
-          ))}
-        </group>
-      </group>
-    </>
+/** Órbitas, linhas-guia e estrelas: em SVG ficam nítidas, com 1px. */
+function OrbitOverlay() {
+  return (
+    <svg
+      className="absolute inset-0 h-full w-full overflow-visible max-sm:origin-bottom-right max-sm:scale-[0.7]"
+      viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
+      preserveAspectRatio="xMaxYMax slice"
+    >
+      <g fill="none" stroke="#fff" strokeWidth="1" vectorEffect="non-scaling-stroke">
+        <ellipse cx="856" cy="97" rx="189" ry="48" transform="rotate(-15 856 97)" opacity="0.55" />
+        <ellipse cx="875" cy="89" rx="210" ry="62" transform="rotate(-15 875 89)" opacity="0.25" />
+        <path d="M919 -60V240" opacity="0.3" />
+        <path d="M1075 0V240M640 70H1280M640 177H1280M1161 0V240" opacity="0.05" />
+        <path d="M1004 120h14M1011 113v14M1154 177h14M1161 170v14" opacity="0.35" />
+      </g>
+      <Sparkle x={919} y={125} size={8} />
+      <Sparkle x={1075} y={49} size={6} />
+      <Sparkle x={1038} y={49} size={3} />
+    </svg>
   )
 }
 
@@ -250,17 +198,13 @@ export default function MoonOrbitCanvas() {
         flat
         frameloop={inView ? 'always' : 'demand'}
         dpr={[1, 1.5]}
-        camera={{ position: [0, 0, 900], zoom: 1, near: 0.1, far: 2500 }}
-        gl={{
-          alpha: true,
-          antialias: true,
-          powerPreference: 'low-power',
-          stencil: false,
-        }}
+        camera={{ position: [0, 0, 2000], zoom: 1, near: 0.1, far: 5000 }}
+        gl={{ alpha: true, antialias: true, powerPreference: 'low-power', stencil: false }}
         style={{ background: 'transparent' }}
       >
         <MoonScene active={inView} />
       </Canvas>
+      <OrbitOverlay />
     </div>
   )
 }

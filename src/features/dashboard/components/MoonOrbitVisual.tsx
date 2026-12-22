@@ -3,7 +3,6 @@ import { usePrefersReducedMotion } from '../../../lib/hooks/usePrefersReducedMot
 import { supportsWebGL } from '../../../lib/webgl'
 import { CanvasBoundary } from '../../../components/three/CanvasBoundary'
 import { MoonOrbitGraphic } from './MoonOrbitGraphic'
-import { MoonOrbitOverlay } from './MoonOrbitOverlay'
 
 const MoonOrbitCanvas = lazy(() => import('./MoonOrbitCanvas'))
 
@@ -18,13 +17,10 @@ export function MoonOrbitVisual() {
   }
 
   return (
-    <>
-      <CanvasBoundary fallback={fallback}>
-        <Suspense fallback={fallback}>
-          <MoonOrbitCanvas />
-        </Suspense>
-      </CanvasBoundary>
-      <MoonOrbitOverlay />
-    </>
+    <CanvasBoundary fallback={fallback}>
+      <Suspense fallback={fallback}>
+        <MoonOrbitCanvas />
+      </Suspense>
+    </CanvasBoundary>
   )
 }
