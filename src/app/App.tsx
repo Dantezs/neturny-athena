@@ -1,11 +1,17 @@
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from '../features/auth/auth-context'
+import { LoginPage } from '../features/auth/pages/LoginPage'
 
 export function App() {
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
-        <h1 className="text-2xl font-bold">Neturny Athena</h1>
-      </div>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   )
 }
