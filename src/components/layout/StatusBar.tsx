@@ -8,8 +8,12 @@ export function StatusBar() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2 px-4 md:px-8">
-        <span className="text-[11px] text-muted-strong">Neturny Athena</span>
-        <span className="hud text-[9px] text-muted">v0.1.0</span>
+        <span className="text-[12.5px] font-medium text-foreground/90">
+          Neturny Athena
+        </span>
+        <span className="hud text-[11px] font-medium leading-none text-muted-strong">
+          v0.1.0
+        </span>
       </div>
 
       <div className="hidden flex-1 items-center gap-3 pl-4 pr-6 sm:flex md:pl-8">

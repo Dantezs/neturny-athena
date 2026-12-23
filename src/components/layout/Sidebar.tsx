@@ -28,8 +28,10 @@ export function Sidebar() {
               )
             }
           >
-            <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
-            <span className="hud hidden text-[9px] md:block">{label}</span>
+            <Icon className="h-5 w-5" strokeWidth={1.6} />
+            <span className="hud hidden text-[11px] font-semibold md:block">
+              {label}
+            </span>
           </NavLink>
         ))}
       </nav>
@@ -41,7 +43,7 @@ export function Sidebar() {
           title="Settings — placeholder"
           className="text-muted transition-colors hover:text-muted-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60"
         >
-          <Settings className="h-[18px] w-[18px]" strokeWidth={1.5} />
+          <Settings className="h-5 w-5" strokeWidth={1.6} />
         </Link>
         <button
           type="button"
@@ -51,7 +53,7 @@ export function Sidebar() {
           title="Sign out is unavailable — no account system yet"
           className="cursor-not-allowed text-muted"
         >
-          <Power className="h-[18px] w-[18px]" strokeWidth={1.5} />
+          <Power className="h-5 w-5" strokeWidth={1.6} />
         </button>
       </div>
     </aside>

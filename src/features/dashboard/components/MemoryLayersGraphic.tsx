@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { cn } from '../../../lib/utils'
 
 type MemoryLayersGraphicProps = {
   className?: string
@@ -8,6 +9,7 @@ const layers = [8, 29, 50, 71, 92]
 
 /**
  * Diagrama isométrico em wireframe de camadas de memória sobrepostas.
+ * As camadas se separam levemente no hover (respeitando movimento reduzido).
  */
 export function MemoryLayersGraphic({ className }: MemoryLayersGraphicProps) {
   const clipId = useId()
@@ -17,7 +19,7 @@ export function MemoryLayersGraphic({ className }: MemoryLayersGraphicProps) {
       viewBox="0 0 140 150"
       fill="none"
       aria-hidden="true"
-      className={className}
+      className={cn('memory-stack', className)}
     >
       <defs>
         <clipPath id={clipId}>
@@ -33,10 +35,11 @@ export function MemoryLayersGraphic({ className }: MemoryLayersGraphicProps) {
         fillOpacity="0.92"
       >
         {layers.map((y) => (
-          <path
-            key={y}
-            d={`M70 ${y} 124 ${y + 27} 70 ${y + 54} 16 ${y + 27}Z`}
-          />
+          <g key={y} className="memory-layer">
+            <path
+              d={`M70 ${y} 124 ${y + 27} 70 ${y + 54} 16 ${y + 27}Z`}
+            />
+          </g>
         ))}
       </g>
 

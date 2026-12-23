@@ -37,7 +37,7 @@ export function TopHeader() {
   return (
     <header className="relative z-20 flex h-14 shrink-0 items-center justify-between border-b border-line bg-background/75 px-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.025)] md:h-[56px] md:px-8">
       <div className="flex items-center gap-4">
-        <span className="text-[15px] font-semibold uppercase tracking-[0.22em] text-foreground">
+        <span className="text-[17px] font-semibold uppercase tracking-[0.2em] text-foreground">
           Athena
         </span>
         <span className="h-4 w-px bg-line-strong" />
@@ -45,7 +45,7 @@ export function TopHeader() {
 
       <div className="flex items-center gap-4 md:gap-6">
         <span
-          className="hud hidden text-muted-strong tabular-nums sm:block"
+          className="hud hidden text-[11px] font-medium text-muted-strong tabular-nums sm:block"
           title={`Local time · ${localZone}`}
         >
           {localDate} · {localTime}
@@ -53,7 +53,9 @@ export function TopHeader() {
 
         <span className="flex items-center gap-2">
           <span className="motion-pulse h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(180,243,66,0.7)]" />
-          <span className="hud text-muted-strong">Online</span>
+          <span className="hud text-[11px] font-semibold text-foreground/90">
+            Online
+          </span>
         </span>
 
         <div ref={menuRef} className="relative">
@@ -74,7 +76,7 @@ export function TopHeader() {
               id="header-menu"
               className="motion-rise absolute right-0 top-[calc(100%+17px)] z-30 w-64 border border-line bg-[#0a0e0d]/90 p-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.04),0_18px_40px_rgba(0,0,0,0.55)] backdrop-blur-md"
             >
-              <p className="hud px-3 pb-2 pt-1 text-[8px] tracking-[0.16em] text-muted">
+              <p className="hud px-3 pb-2.5 pt-1.5 text-[11px] font-medium text-muted-strong">
                 Navigation
               </p>
 
@@ -86,20 +88,20 @@ export function TopHeader() {
                   onClick={() => setMenuOpen(false)}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-3 px-3 py-2 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60',
+                      'flex items-center gap-3 px-3 py-2.5 text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60',
                       isActive
                         ? 'text-primary'
                         : 'text-muted-strong hover:text-foreground',
                     )
                   }
                 >
-                  <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <Icon className="h-4 w-4" strokeWidth={1.7} />
                   {label}
                 </NavLink>
               ))}
 
-              <p className="mt-1 border-t border-line px-3 pb-1 pt-2.5 text-[10px] leading-snug text-muted">
-                Sections marked as placeholder are not implemented yet. No data is saved.
+              <p className="mt-1.5 border-t border-line px-3 pb-1 pt-3 text-[11.5px] leading-snug text-muted-strong">
+                Placeholder sections are not saved in this version.
               </p>
             </div>
           )}

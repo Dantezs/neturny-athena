@@ -6,8 +6,8 @@
   --color-line: #1a231f;
   --color-line-strong: #222e28;
   --color-foreground: #f3f4f6;
-  --color-muted: #738079;
-  --color-muted-strong: #8b949e;
+  --color-muted: #8e9c94;
+  --color-muted-strong: #b8c3bd;
   --color-node: #3a4740;
   --color-primary: #b4f342;
   --color-primary-soft: #a3e635;
@@ -42,9 +42,10 @@
 /* Rótulos técnicos do HUD: mono, caixa alta e espaçamento largo. */
 @utility hud {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
-  line-height: 1.2;
-  letter-spacing: 0.18em;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
@@ -64,6 +65,16 @@
   background-size: 64px 64px;
 }
 
+/* Carta celeste: grade fina e um leve halo de poeira estelar. */
+@utility chart-grid {
+  background-image:
+    radial-gradient(58% 52% at 50% 44%, rgb(180 243 66 / 0.045), transparent 72%),
+    radial-gradient(38% 42% at 16% 68%, rgb(255 255 255 / 0.03), transparent 78%),
+    linear-gradient(to right, rgb(255 255 255 / 0.024) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.024) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 26px 26px, 26px 26px;
+}
+
 /* Atmosfera do hero: luz ambiente verde-neon extremamente baixa atrás da Lua. */
 @utility hero-surface {
   &::before {
@@ -77,17 +88,15 @@
   }
 }
 
-/* Superfície dos cards: grafite fosco com microtextura, grade e hairline superior. */
+/* Superfície dos cards: grafite fosco com microtextura e hairline superior. */
 @utility card-surface {
   position: relative;
   border: 1px solid var(--color-line);
   background-color: #0a0e0d;
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, rgb(255 255 255 / 0.024), transparent 34%),
-    linear-gradient(to right, rgb(255 255 255 / 0.022) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.022) 1px, transparent 1px);
-  background-size: 140px 140px, 100% 100%, 16px 16px, 16px 16px;
+    linear-gradient(180deg, rgb(255 255 255 / 0.024), transparent 34%);
+  background-size: 140px 140px, 100% 100%;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.035),
     inset 0 0 0 1px rgb(180 243 66 / 0.012),
@@ -180,6 +189,87 @@
   }
 }
 
+@keyframes athena-star-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.08;
+    transform: scale(2.1);
+  }
+}
+
+@keyframes athena-star-born {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes athena-marker-ping {
+  0% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@keyframes athena-cell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes athena-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes athena-log-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes athena-sheen {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .motion-rise {
     animation: athena-rise 520ms var(--ease-athena) both;
@@ -203,7 +293,128 @@
     animation: athena-twinkle 3.6s ease-in-out infinite;
   }
 
+  .motion-star-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: athena-star-pulse 3.2s ease-in-out infinite;
+  }
+
+  .motion-star-born {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: athena-star-born 900ms var(--ease-athena) both;
+  }
+
+  .motion-marker-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: athena-marker-ping 2.4s ease-out infinite;
+  }
+
+  .motion-cell {
+    animation: athena-cell-in 460ms var(--ease-athena) both;
+  }
+
+  .motion-panel {
+    animation: athena-panel-in 240ms var(--ease-athena) both;
+  }
+
+  .motion-log {
+    animation: athena-log-in 380ms var(--ease-athena) both;
+  }
+
   .orbit-sweep {
     animation: athena-orbit 46s linear infinite;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Diagrama de memória: camadas se separam levemente no hover. */
+.memory-stack .memory-layer {
+  transition: transform 520ms var(--ease-athena), stroke-opacity 360ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .memory-stack:hover .memory-layer:nth-child(1) {
+    transform: translateY(-4px);
+  }
+  .memory-stack:hover .memory-layer:nth-child(2) {
+    transform: translateY(-2px);
+  }
+  .memory-stack:hover .memory-layer:nth-child(4) {
+    transform: translateY(2px);
+  }
+  .memory-stack:hover .memory-layer:nth-child(5) {
+    transform: translateY(4px);
+  }
+  .memory-stack:hover .memory-layer path {
+    stroke-opacity: 0.9;
+  }
+}
+
+/* Carta celeste: foco visível em SVG sem depender do outline padrão. */
+.star-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.star-node .star-focus-ring {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.star-node:focus-visible .star-focus-ring {
+  opacity: 1;
+}
+
+.orbit-marker {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 220ms ease;
+}
+
+.orbit-marker .orbit-marker-focus {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.orbit-marker:focus-visible .orbit-marker-focus {
+  opacity: 1;
+}
+
+.star-node .star-label {
+  transition: fill 200ms ease, opacity 200ms ease;
+}
+
+.star-node:hover .star-label,
+.star-node:focus-visible .star-label {
+  fill: var(--color-foreground);
+}
+
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--color-line-strong);
+  border-radius: 999px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }

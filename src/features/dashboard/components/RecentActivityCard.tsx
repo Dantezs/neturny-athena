@@ -1,5 +1,7 @@
+import { Check, Eye, SquarePen } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { cn } from '../../../lib/utils'
-import type { RecentActivity } from '../../../domain/dashboard'
+import type { ActivityKind, RecentActivity } from '../../../domain/dashboard'
 import { formatRelativeTime } from '../../../domain/dashboard'
 import { CardHeader } from './CardHeader'
 
@@ -8,39 +10,66 @@ type RecentActivityCardProps = {
   now: number
 }
 
+const KIND_META: Record<ActivityKind, { icon: LucideIcon; tone: string }> = {
+  completed: {
+    icon: Check,
+    tone: 'border-primary/50 bg-primary/[0.1] text-primary',
+  },
+  viewed: {
+    icon: Eye,
+    tone: 'border-line-strong bg-white/[0.035] text-foreground/85',
+  },
+  note: {
+    icon: SquarePen,
+    tone: 'border-[#9cc4d9]/40 bg-[#9cc4d9]/[0.08] text-[#b8d7e8]',
+  },
+}
+
 export function RecentActivityCard({ activities, now }: RecentActivityCardProps) {
   return (
     <article
-      className="card-surface motion-rise flex min-w-0 flex-col p-4 md:col-span-2 md:p-[18px] xl:col-span-1"
-      style={{ animationDelay: '240ms' }}
+      className="card-surface motion-rise flex min-w-0 flex-col p-4 transition-colors duration-300 hover:border-line-strong/80 md:col-span-2 sm:p-5 xl:col-span-1"
+      style={{ animationDelay: '300ms' }}
     >
       <CardHeader title="Recent Activity" />
 
       <ul className="mt-4 flex flex-1 flex-col justify-center">
-        {activities.map((activity, index) => (
-          <li
-            key={activity.id}
-            className="relative flex items-center gap-3 py-[7px]"
-          >
-            {index < activities.length - 1 && (
-              <span className="absolute left-[3px] top-[18px] h-[calc(100%-10px)] w-px bg-line-strong" />
-            )}
-            <span
-              className={cn(
-                'relative z-10 h-[7px] w-[7px] shrink-0 rounded-full',
-                index === 0
-                  ? 'bg-primary shadow-[0_0_6px_rgba(180,243,66,0.55)]'
-                  : 'bg-node',
+        {activities.map((activity, index) => {
+          const meta = KIND_META[activity.kind]
+          const Icon = meta.icon
+
+          return (
+            <li
+              key={activity.id}
+              className="relative flex items-center gap-3.5 rounded-[2px] px-1.5 py-2.5 transition-colors hover:bg-white/[0.015]"
+            >
+              {index < activities.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-[19px] top-[29px] h-[calc(100%-16px)] w-px bg-line-strong"
+                />
               )}
-            />
-            <span className="flex-1 text-[11px] leading-snug text-foreground/80">
-              {activity.text}
-            </span>
-            <span className="hud shrink-0 text-[9px] tracking-[0.06em] text-muted tabular-nums">
-              {formatRelativeTime(activity.occurredAt, now)}
-            </span>
-          </li>
-        ))}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'relative z-10 flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border',
+                  meta.tone,
+                )}
+              >
+                <Icon className="h-3 w-3" strokeWidth={2} />
+                {index === 0 && (
+                  <span className="motion-pulse absolute -right-0.5 -top-0.5 h-1 w-1 rounded-full bg-primary" />
+                )}
+              </span>
+              <span className="min-w-0 flex-1 text-[13.5px] font-medium leading-snug text-foreground/95">
+                {activity.text}
+              </span>
+              <span className="hud shrink-0 text-[11px] font-medium tracking-[0.02em] text-muted-strong tabular-nums">
+                {formatRelativeTime(activity.occurredAt, now)}
+              </span>
+            </li>
+          )
+        })}
       </ul>
     </article>
   )
