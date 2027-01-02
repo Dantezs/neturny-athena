@@ -143,7 +143,7 @@ Implementation requirements:
 2. Preserve its layout, visual elements and interactions.
 3. Connect it to the authentication backend.
 4. Implement secure login flows; public registration is closed by decision.
-   Initial user provisioning is admin-only and remains pending (no CLI yet).
+   Initial user provisioning is admin-only through `npm run admin:create-user`.
 5. Add session persistence and logout.
 6. Protect authenticated routes and user-specific resources.
 7. Handle invalid credentials, expired sessions and network errors.
@@ -415,7 +415,9 @@ upgrade major do Prisma/plugin e não foi aplicada). Não houve validação em
 PostgreSQL real. Cadastro público está decidido fechado e não existe rota no
 app; provisionamento inicial é admin-only e ainda não tem CLI. Recovery e
 política de renovação seguem decisões pendentes.
-`app.html` continua acessível sem sessão e o formulário login é demo.
+`app.html` is protegido por sessão; `?demo=1` permite acesso explicitamente
+demonstrativo. O formulário de login usa autenticação real; logout pela UI
+continua pendente. Provisionamento inicial é admin-only via CLI.
 Sincronização/importação de stores é opt-in futuro; não tocar em localStorage/
 IndexedDB, migração de conta, XP, repetição espaçada ou upload de PDF nesta fase.
 

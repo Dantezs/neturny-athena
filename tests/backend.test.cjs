@@ -112,12 +112,18 @@ test('environment validation is strict and public registration has no setting', 
   assert.throws(() => loadConfig({ DATABASE_URL: 'postgresql://u:p@host/db', NODE_ENV: 'production' }), /HTTPS/);
 });
 
-test('health and preserved same-origin entry points are served', async (t) => {
-  const app = await buildApp({ config: config(), authRepository: new TestRepository() });
+test('health and preserved same-origin entry points are served; app requires a session or explicit demo', async (t) => {
+  const repository = new TestRepository();
+  const app = await buildApp({ config: config(), authRepository: repository });
   t.after(() => app.close());
   assert.deepEqual((await app.inject('/health')).json(), { status: 'ok' });
   assert.match((await app.inject('/')).body, /id="login-form"/);
-  assert.match((await app.inject('/app.html')).body, /data-page="dashboard"/);
+  assert.equal((await app.inject('/app.html')).statusCode, 302);
+  assert.match((await app.inject('/app.html?demo=1')).body, /data-page="dashboard"/);
+  await repository.createUser(account().email, await argon2.hash(account().password));
+  const login = await app.inject({ method: 'POST', url: '/api/auth/login', headers: reqHeaders, payload: account() });
+  const token = login.cookies.find(({ name }) => name === 'athena_session').value;
+  assert.match((await app.inject({ url: '/app.html', headers: { cookie: `athena_session=${token}` } })).body, /data-page="dashboard"/);
   assert.equal((await app.inject('/folio/index.html')).statusCode, 200);
   for (const path of ['/leitor.css', '/leitor.js', '/folio-bridge.js', '/folio-athena.css']) {
     assert.equal((await app.inject(path)).statusCode, 200, `${path} remains served`);
