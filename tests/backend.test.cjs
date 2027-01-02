@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const argon2 = require('argon2');
 const { buildApp } = require('../dist/server/app.js');
+const { buildPrismaApp } = require('../dist/server/composition.js');
 const { loadConfig } = require('../dist/server/env.js');
 
 const origin = 'http://127.0.0.1:8123';
@@ -10,6 +11,8 @@ class TestRepository {
   constructor() {
     this.users = new Map();
     this.sessions = new Map();
+    this.notes = new Map();
+    this.preferences = new Map();
   }
 
   async findUserByEmail(email) {
@@ -43,6 +46,39 @@ class TestRepository {
   async revokeSession(tokenHash, now) {
     const session = this.sessions.get(tokenHash);
     if (session) session.revokedAt = now;
+  }
+
+  async listNotes(userId) {
+    return [...this.notes.values()].filter((note) => note.userId === userId).sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+  async findNote(userId, id) {
+    const note = this.notes.get(id);
+    return note?.userId === userId ? note : null;
+  }
+  async createNote(userId, title, body) {
+    const now = new Date();
+    const note = { id: `00000000-0000-4000-8000-${String(this.notes.size + 1).padStart(12, '0')}`, userId, title, body, createdAt: now, updatedAt: now };
+    this.notes.set(note.id, note);
+    return note;
+  }
+  async updateNote(userId, id, title, body) {
+    const note = await this.findNote(userId, id);
+    if (!note) return null;
+    Object.assign(note, { title, body, updatedAt: new Date() });
+    return note;
+  }
+  async deleteNote(userId, id) {
+    if (!await this.findNote(userId, id)) return false;
+    return this.notes.delete(id);
+  }
+  async getPreferences(userId) {
+    if (!this.preferences.has(userId)) this.preferences.set(userId, { userId, theme: 'dark', accent: 'salmao', updatedAt: new Date() });
+    return this.preferences.get(userId);
+  }
+  async setPreferences(userId, theme, accent) {
+    const value = { userId, theme, accent, updatedAt: new Date() };
+    this.preferences.set(userId, value);
+    return value;
   }
 }
 
@@ -169,6 +205,16 @@ test('registration validation rejects short password and unknown fields', async 
   });
   assert.equal(response.statusCode, 400);
   assert.doesNotMatch(response.body, /schema|stack|password/);
+  const extraAuthField = await app.inject({
+    method: 'POST', url: '/api/auth/login', headers: reqHeaders,
+    payload: { ...account(), userId: 'attacker' },
+  });
+  assert.equal(extraAuthField.statusCode, 400);
+  const extraRegisterField = await app.inject({
+    method: 'POST', url: '/api/auth/register', headers: reqHeaders,
+    payload: { ...account('valid@example.test'), userId: 'attacker' },
+  });
+  assert.equal(extraRegisterField.statusCode, 400);
 });
 
 test('production session cookie is Secure', async (t) => {
@@ -183,4 +229,148 @@ test('production session cookie is Secure', async (t) => {
   });
   assert.equal(response.statusCode, 201);
   assert.equal(response.cookies.find(({ name }) => name === 'athena_session').secure, true);
+});
+
+test('authenticated notes CRUD is session-owned, isolated and validates payloads', async (t) => {
+  const repository = new TestRepository();
+  const app = await buildApp({
+    config: config({ registrationEnabled: true }),
+    authRepository: repository,
+    persistenceRepository: repository,
+  });
+  t.after(() => app.close());
+  const register = async (email) => {
+    const response = await app.inject({ method: 'POST', url: '/api/auth/register', headers: reqHeaders, payload: account(email) });
+    assert.equal(response.statusCode, 201);
+    return response.cookies.find(({ name }) => name === 'athena_session').value;
+  };
+  const alice = await register('alice@example.test');
+  const bob = await register('bob@example.test');
+  const auth = (token) => ({ origin, cookie: `athena_session=${token}`, 'content-type': 'application/json' });
+  assert.equal((await app.inject({ method: 'GET', url: '/api/notes' })).statusCode, 401);
+  const created = await app.inject({
+    method: 'POST', url: '/api/notes', headers: auth(alice), payload: { title: '  Minha nota  ', body: 'Conteúdo' },
+  });
+  assert.equal(created.statusCode, 201);
+  assert.equal(created.json().data.title, 'Minha nota');
+  assert.equal(created.json().data.body, 'Conteúdo');
+  const id = created.json().data.id;
+  assert.equal((await app.inject({ method: 'GET', url: '/api/notes', headers: auth(bob) })).json().data.length, 0);
+  assert.equal((await app.inject({ method: 'GET', url: `/api/notes/${id}`, headers: auth(bob) })).statusCode, 404);
+  const attemptedOwnerOverride = await app.inject({
+    method: 'PUT', url: `/api/notes/${id}`, headers: auth(alice), payload: { title: 'Atualizada', body: 'Novo corpo', userId: 'bob' },
+  });
+  assert.equal(attemptedOwnerOverride.statusCode, 400);
+  assert.equal(repository.notes.get(id).userId, 'user-1');
+  const updated = await app.inject({
+    method: 'PUT', url: `/api/notes/${id}`, headers: auth(alice), payload: { title: 'Atualizada', body: 'Novo corpo' },
+  });
+  assert.equal(updated.json().data.title, 'Atualizada');
+  const foreignDelete = await app.inject({ method: 'DELETE', url: `/api/notes/${id}`, headers: { origin, cookie: `athena_session=${bob}` } });
+  assert.equal(foreignDelete.statusCode, 404, foreignDelete.body);
+  assert.equal((await app.inject({ method: 'DELETE', url: `/api/notes/${id}`, headers: { origin, cookie: `athena_session=${alice}` } })).statusCode, 204);
+  assert.equal((await app.inject({
+    method: 'POST', url: '/api/notes', headers: auth(alice), payload: { title: '   ', body: '' },
+  })).statusCode, 400);
+  assert.equal((await app.inject({
+    method: 'POST', url: '/api/notes', headers: auth(alice), payload: { title: 'x'.repeat(201), body: '' },
+  })).statusCode, 400);
+});
+
+test('Prisma composition exposes protected persistence routes and scopes them to the session owner', async (t) => {
+  const preferenceCalls = [];
+  const prisma = {
+    session: {
+      findFirst: async () => ({ id: 's1', userId: 'owner-1', expiresAt: new Date(Date.now() + 60000), user: { id: 'owner-1', email: 'owner@example.test' } }),
+    },
+    athenaNote: {
+      findMany: async ({ where }) => {
+        assert.equal(where.userId, 'owner-1');
+        return [];
+      },
+    },
+    userPreferences: {
+      upsert: async ({ where, create, update }) => {
+        preferenceCalls.push(['upsert', where.userId, create.userId, update.theme, update.accent]);
+        const current = preferenceValues.get(where.userId) ?? { theme: 'dark', accent: 'salmao' };
+        const value = { userId: where.userId, theme: update.theme ?? create.theme ?? current.theme, accent: update.accent ?? create.accent ?? current.accent, updatedAt: new Date('2027-01-01T00:00:00Z') };
+        preferenceValues.set(where.userId, value);
+        return value;
+      },
+    },
+  };
+  const preferenceValues = new Map();
+  const app = await buildPrismaApp(prisma, config());
+  t.after(() => app.close());
+  const response = await app.inject({ url: '/api/notes', headers: { cookie: 'athena_session=test-token' } });
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json(), { data: [] });
+  const headers = { cookie: 'athena_session=test-token', origin, 'content-type': 'application/json' };
+  const appearance = await app.inject({ url: '/api/preferences/appearance', headers });
+  assert.equal(appearance.statusCode, 200);
+  assert.deepEqual(appearance.json().data, { theme: 'dark', accent: 'salmao', updatedAt: '2027-01-01T00:00:00.000Z' });
+  const updatedAppearance = await app.inject({
+    method: 'PUT', url: '/api/preferences/appearance', headers, payload: { theme: 'light', accent: 'azul' },
+  });
+  assert.equal(updatedAppearance.statusCode, 200);
+  assert.deepEqual(preferenceCalls, [['upsert', 'owner-1', 'owner-1', undefined, undefined], ['upsert', 'owner-1', 'owner-1', 'light', 'azul']]);
+  assert.equal((await app.inject({
+    method: 'PUT', url: '/api/preferences/appearance', headers,
+    payload: { theme: 'dark', accent: 'prata', userId: 'attacker' },
+  })).statusCode, 400);
+});
+
+test('maximum JSON-escaped note body fits parser limit and oversized payload returns safe 413', async (t) => {
+  const repository = new TestRepository();
+  const app = await buildApp({ config: config({ registrationEnabled: true }), authRepository: repository, persistenceRepository: repository });
+  t.after(() => app.close());
+  const registered = await app.inject({ method: 'POST', url: '/api/auth/register', headers: reqHeaders, payload: account() });
+  const token = registered.cookies.find(({ name }) => name === 'athena_session').value;
+  const headers = { ...reqHeaders, cookie: `athena_session=${token}` };
+  const escapedAstralBody = String.raw`{"title":"UTF-8","body":"${'\\uD800\\uDC00'.repeat(16000)}"}`;
+  const valid = await app.inject({ method: 'POST', url: '/api/notes', headers, payload: escapedAstralBody });
+  assert.equal(valid.statusCode, 201);
+  assert.equal([...valid.json().data.body].length, 16000);
+  const persistibleControl = await app.inject({ method: 'POST', url: '/api/notes', headers, payload: { title: 'control', body: '\u0001'.repeat(16000) } });
+  assert.equal(persistibleControl.statusCode, 201);
+  const nul = await app.inject({ method: 'POST', url: '/api/notes', headers, payload: { title: 'nul', body: 'before\u0000after' } });
+  assert.equal(nul.statusCode, 400);
+  const oversized = await app.inject({
+    method: 'POST', url: '/api/notes', headers,
+    payload: JSON.stringify({ title: 'large', body: 'x'.repeat(210 * 1024) }),
+  });
+  assert.equal(oversized.statusCode, 413);
+  assert.deepEqual(oversized.json(), { error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request payload is too large.' } });
+  assert.doesNotMatch(oversized.body, /stack|internal|schema/i);
+});
+
+test('appearance preferences are authenticated, user-scoped and constrained to supported values', async (t) => {
+  const repository = new TestRepository();
+  const app = await buildApp({
+    config: config({ registrationEnabled: true }),
+    authRepository: repository,
+    persistenceRepository: repository,
+  });
+  t.after(() => app.close());
+  const registered = await app.inject({ method: 'POST', url: '/api/auth/register', headers: reqHeaders, payload: account() });
+  const token = registered.cookies.find(({ name }) => name === 'athena_session').value;
+  const headers = { ...reqHeaders, cookie: `athena_session=${token}` };
+  assert.equal((await app.inject({ method: 'GET', url: '/api/preferences/appearance' })).statusCode, 401);
+  assert.deepEqual(
+    ((await app.inject({ method: 'GET', url: '/api/preferences/appearance', headers })).json()).data,
+    { theme: 'dark', accent: 'salmao', updatedAt: repository.preferences.values().next().value.updatedAt.toISOString() },
+  );
+  assert.equal((await app.inject({
+    method: 'PUT', url: '/api/preferences/appearance', headers, payload: { theme: 'light', accent: 'azul' },
+  })).json().data.theme, 'light');
+  assert.equal((await app.inject({
+    method: 'PUT', url: '/api/preferences/appearance', headers, payload: { theme: 'system', accent: '#fff' },
+  })).statusCode, 400);
+  assert.equal((await app.inject({
+    method: 'PUT', url: '/api/preferences/appearance', headers, payload: { theme: 'dark', accent: 'prata', extra: true },
+  })).statusCode, 400);
+  assert.equal((await app.inject({
+    method: 'PUT', url: '/api/preferences/appearance', headers: { cookie: headers.cookie, 'content-type': 'application/json' },
+    payload: { theme: 'dark', accent: 'prata' },
+  })).statusCode, 403);
 });

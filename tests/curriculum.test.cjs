@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { curriculumAreas } = require('../dist/constants/curriculum.js');
+const { curriculumAreas } = require('../dist/src/constants/curriculum.js');
 
 test('curriculum declares the seven canonical top-level areas', () => {
   assert.deepEqual(

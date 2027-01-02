@@ -1,15 +1,11 @@
 import { PrismaClient } from '@prisma/client';
-import { buildApp } from './app';
 import { loadConfig } from './env';
-import { PrismaAuthRepository } from './prisma-auth-repository';
+import { buildPrismaApp } from './composition';
 
 async function main(): Promise<void> {
   const config = loadConfig();
   const prisma = new PrismaClient({ datasources: { db: { url: config.databaseUrl } } });
-  const app = await buildApp({
-    config,
-    authRepository: new PrismaAuthRepository(prisma),
-  });
+  const app = await buildPrismaApp(prisma, config);
   let closing = false;
   const shutdown = async (signal: string) => {
     if (closing) return;
