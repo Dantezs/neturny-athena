@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate --schema prisma/schema.prisma",
     "lint": "eslint \"tests/*.test.cjs\" tests/preservation/critical-flows.test.mjs",
-    "test": "npm run build && node --test tests/curriculum.test.cjs tests/backend.test.cjs tests/preservation/critical-flows.test.mjs"
+    "test": "npm run build && node --test tests/curriculum.test.cjs tests/backend.test.cjs tests/preservation/critical-flows.test.mjs tests/xp-service.test.cjs tests/xp-repository.test.cjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
