@@ -1,0 +1,24 @@
+{
+  "areas": [
+    { "id": "programming-fundamentals", "title": "Programming Fundamentals", "modules": [] },
+    { "id": "mathematics", "title": "Mathematics", "modules": [] },
+    { "id": "computer-science", "title": "Computer Science", "modules": [] },
+    { "id": "systems-software-engineering", "title": "Systems and Software Engineering", "modules": [] },
+    { "id": "artificial-intelligence", "title": "Artificial Intelligence", "modules": [] },
+    { "id": "engineering-electronics", "title": "Engineering and Electronics", "modules": [] },
+    { "id": "english", "title": "English", "modules": [] }
+  ],
+  "knowledge": [
+    { "id": "knowledge-js-variables-types", "title": "Variáveis e tipos de dados", "applicableDimensions": [], "draft": true, "curriculumMapping": "pending" },
+    { "id": "knowledge-react-components", "title": "Pensando em componentes", "applicableDimensions": [], "draft": true, "curriculumMapping": "pending" },
+    { "id": "knowledge-ts-types", "title": "Tipos que contam histórias", "applicableDimensions": [], "draft": true, "curriculumMapping": "pending" },
+    { "id": "knowledge-js-functions-scope", "title": "Funções e escopo", "applicableDimensions": [], "draft": true, "curriculumMapping": "pending" },
+    { "id": "knowledge-react-state", "title": "Estado e interação", "applicableDimensions": [], "draft": true, "curriculumMapping": "pending" },
+    { "id": "knowledge-js-dom", "title": "Manipulação do DOM", "applicableDimensions": [], "draft": true, "curriculumMapping": "pending" }
+  ],
+  "trails": [
+    { "id": "trail-javascript-foundations", "order": 1, "title": "Fundamentos de JavaScript", "draft": true, "knowledgeIds": ["knowledge-js-variables-types", "knowledge-js-functions-scope", "knowledge-js-dom"] },
+    { "id": "trail-react-zero", "order": 2, "title": "React do zero", "draft": true, "knowledgeIds": ["knowledge-react-components", "knowledge-react-state"] },
+    { "id": "trail-typescript-essential", "order": 3, "title": "TypeScript essencial", "draft": true, "knowledgeIds": ["knowledge-ts-types"] }
+  ]
+}

@@ -6,6 +6,8 @@ export interface Knowledge {
   id: string;
   title: string;
   applicableDimensions: LearningDimension[];
+  draft: true;
+  curriculumMapping: 'pending';
 }
 
 export interface Unit {
@@ -29,7 +31,9 @@ export interface CurriculumArea {
 /** A trail is an ordered set of references, never an owner of knowledge. */
 export interface Trail {
   id: string;
+  order: number;
   title: string;
+  draft: true;
   knowledgeIds: string[];
 }
 
