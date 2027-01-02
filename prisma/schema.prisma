@@ -15,6 +15,8 @@ model User {
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions     Session[]
   xpEntries    XpLedgerEntry[]
+  notes        AthenaNote[]
+  preferences  UserPreferences?
 
   @@map("users")
 }
@@ -32,6 +34,29 @@ model XpLedgerEntry {
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt, id])
   @@map("xp_ledger_entries")
+}
+
+model AthenaNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  title     String   @db.VarChar(200)
+  body      String   @db.VarChar(20000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@map("athena_notes")
+}
+
+model UserPreferences {
+  userId    String   @id @map("user_id") @db.Uuid
+  theme     String   @default("dark") @db.VarChar(10)
+  accent    String   @default("salmao") @db.VarChar(20)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
 }
 
 model Session {

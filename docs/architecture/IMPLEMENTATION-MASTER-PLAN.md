@@ -374,6 +374,21 @@ unidades, conhecimentos, trilhas e validação de relações ainda pendentes.
 - Nenhuma alteração aos stores locais. Login da UI não foi conectado e
   `/app.html` não é protegido; não há autorização geral de app.
 
+**Slice server-side seguinte — notas e aparência (sem integração de UI):**
+- Adicionados modelos Prisma `AthenaNote` e `UserPreferences` e migration
+  versionada `20270102000000_user_notes_preferences`; migration não aplicada.
+- Repository Prisma + contrato/service e rotas Fastify autenticadas:
+  notas CRUD e leitura/gravação de tema/acento. Owner sempre vem da sessão,
+  notas e preferências são isoladas por usuário, com validação de esquema e
+  limites de payload.
+- Testes Fastify inject com repository fake cobrem sessão ausente, isolamento,
+  CRUD, tentativa de owner fornecido pelo cliente, validação e preferências.
+- A UI segue usando localStorage e não chama estes endpoints. Não há importação
+  automática, migração de dados locais nem envio/armazenamento de PDFs; eventual
+  migração local é opt-in numa fase separada. Nenhuma regra de reviews/XP criada.
+- A validação PostgreSQL continua pendente; migration não foi aplicada e Docker
+  não foi iniciado.
+
 **Arquivos:** novos `server/{app,env,main,auth-repository,prisma-auth-repository}.ts`,
 `prisma/schema.prisma`, `prisma/migrations/20270101000000_initial_auth/migration.sql`,
 `prisma/migrations/migration_lock.toml`, `tests/backend.test.cjs`,

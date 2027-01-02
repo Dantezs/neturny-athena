@@ -42,3 +42,22 @@ exposição pública.
 Login não importa nem apaga `localStorage`/IndexedDB. Sincronização de notas,
 preferências, favoritos, documentos e PDFs continua opt-in e bloqueada por
 decisões de produto/persistência pendentes.
+
+## Notas e aparência (API server-side)
+
+`/api/notes` oferece GET (lista), POST (cria), GET/PUT/DELETE
+`/api/notes/:id`. `/api/preferences/appearance` oferece GET e PUT. Todas as
+rotas exigem a sessão `athena_session`; mutações também exigem Origin exata.
+O identificador do proprietário vem exclusivamente da sessão. Campos de
+proprietário enviados pelo cliente são descartados pelo contrato de entrada e
+nunca usados em consultas/escritas. Notas aceitam título de até 200 caracteres
+e corpo de até 16.000; aparência aceita tema `light`/`dark` e as seis paletas
+existentes (`salmao`, `azul`, `verde`, `violeta`, `ambar`, `prata`).
+
+A migration `20270102000000_user_notes_preferences` foi criada, mas não
+aplicada. Estes endpoints ainda não estão conectados à UI: `app.html` continua
+usando localStorage para notas e tema/acento. Nenhum dado local (`athena-v3`,
+`athena-notes`, preferências do leitor, PDFs, favoritos/bookmarks ou posições)
+é importado, enviado ou removido. A eventual migração local deve ser opt-in e
+tratada numa fase separada, com decisão explícita sobre conflitos. PDFs não são
+armazenados nem enviados por esta API.

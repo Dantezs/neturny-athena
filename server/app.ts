@@ -1,13 +1,15 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import argon2 from 'argon2';
 import type { AuthRepository } from './auth-repository';
 import type { ServerConfig } from './env';
+import type { PersistenceRepository, PreferencesRecord } from './persistence-repository';
+import { PersistenceService } from './persistence-repository';
 
 const SESSION_COOKIE = 'athena_session';
 const EMAIL_PATTERN = '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$';
@@ -17,6 +19,7 @@ const dummyHash = argon2.hash('athena-invalid-login-dummy-password');
 export interface AppOptions {
   config: ServerConfig;
   authRepository: AuthRepository;
+  persistenceRepository?: PersistenceRepository;
   webRoot?: string;
   now?: () => Date;
 }
@@ -34,7 +37,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const now = options.now ?? (() => new Date());
   const app = Fastify({
     logger: false,
-    bodyLimit: 8 * 1024,
+    // 16k astral code points can each be a 12-byte escaped surrogate pair in JSON;
+    // 192,000 bytes plus the title and framing fit within this finite 200 KiB limit.
+    bodyLimit: 200 * 1024,
+    ajv: { customOptions: { removeAdditional: false } },
     trustProxy: false,
   });
   await app.register(cookie);
@@ -152,11 +158,105 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     return reply.send({ data: { loggedOut: true } });
   });
 
+  if (options.persistenceRepository) {
+    const persistence = new PersistenceService(options.persistenceRepository);
+    const authenticated = async (request: FastifyRequest, reply: FastifyReply) => {
+      const session = await sessionUser(request.cookies[SESSION_COOKIE]);
+      if (!session) {
+        reply.code(401).send({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required.' } });
+        return null;
+      }
+      return session.user.id;
+    };
+    const noteBody = {
+      type: 'object', additionalProperties: false, required: ['title', 'body'],
+      properties: {
+        title: { type: 'string', minLength: 1, maxLength: 200 },
+        body: { type: 'string', maxLength: 16000 },
+      },
+    } as const;
+    const idParams = { type: 'object', additionalProperties: false, required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const;
+    const noteResponse = (note: Awaited<ReturnType<typeof persistence.createNote>>) => ({
+      id: note.id, title: note.title, body: note.body,
+      createdAt: note.createdAt.toISOString(), updatedAt: note.updatedAt.toISOString(),
+    });
+    app.get('/api/notes', async (request, reply) => {
+      const userId = await authenticated(request, reply);
+      if (!userId) return;
+      return { data: (await persistence.listNotes(userId)).map(noteResponse) };
+    });
+    app.post<{ Body: { title: string; body: string } }>('/api/notes', {
+      schema: { body: noteBody },
+    }, async (request, reply) => {
+      if (!requireSameOrigin(request, reply)) return;
+      const userId = await authenticated(request, reply);
+      if (!userId) return;
+      const title = request.body.title.trim();
+      if (!title) return reply.code(400).send({ error: { code: 'INVALID_REQUEST', message: 'Request validation failed.' } });
+      if (request.body.body.includes('\u0000')) return reply.code(400).send({ error: { code: 'INVALID_REQUEST', message: 'Request validation failed.' } });
+      const note = await persistence.createNote(userId, title, request.body.body);
+      return reply.code(201).send({ data: noteResponse(note) });
+    });
+    app.get<{ Params: { id: string } }>('/api/notes/:id', { schema: { params: idParams } }, async (request, reply) => {
+      const userId = await authenticated(request, reply);
+      if (!userId) return;
+      const note = await persistence.findNote(userId, request.params.id);
+      if (!note) return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Note not found.' } });
+      return { data: noteResponse(note) };
+    });
+    app.put<{ Params: { id: string }; Body: { title: string; body: string } }>('/api/notes/:id', {
+      schema: { params: idParams, body: noteBody },
+    }, async (request, reply) => {
+      if (!requireSameOrigin(request, reply)) return;
+      const userId = await authenticated(request, reply);
+      if (!userId) return;
+      const title = request.body.title.trim();
+      if (!title) return reply.code(400).send({ error: { code: 'INVALID_REQUEST', message: 'Request validation failed.' } });
+      if (request.body.body.includes('\u0000')) return reply.code(400).send({ error: { code: 'INVALID_REQUEST', message: 'Request validation failed.' } });
+      const note = await persistence.updateNote(userId, request.params.id, title, request.body.body);
+      if (!note) return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Note not found.' } });
+      return { data: noteResponse(note) };
+    });
+    app.delete<{ Params: { id: string } }>('/api/notes/:id', { schema: { params: idParams } }, async (request, reply) => {
+      if (!requireSameOrigin(request, reply)) return;
+      const userId = await authenticated(request, reply);
+      if (!userId) return;
+      if (!await persistence.deleteNote(userId, request.params.id)) {
+        return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Note not found.' } });
+      }
+      return reply.code(204).send();
+    });
+    const accents = ['salmao', 'azul', 'verde', 'violeta', 'ambar', 'prata'];
+    const preferencesSchema = {
+      type: 'object', additionalProperties: false, required: ['theme', 'accent'],
+      properties: { theme: { type: 'string', enum: ['light', 'dark'] }, accent: { type: 'string', enum: accents } },
+    } as const;
+    const preferenceResponse = (value: PreferencesRecord) => ({ theme: value.theme, accent: value.accent, updatedAt: value.updatedAt.toISOString() });
+    app.get('/api/preferences/appearance', async (request, reply) => {
+      const userId = await authenticated(request, reply);
+      if (!userId) return;
+      return { data: preferenceResponse(await persistence.getPreferences(userId)) };
+    });
+    app.put<{ Body: { theme: PreferencesRecord['theme']; accent: PreferencesRecord['accent'] } }>('/api/preferences/appearance', {
+      schema: { body: preferencesSchema },
+    }, async (request, reply) => {
+      if (!requireSameOrigin(request, reply)) return;
+      const userId = await authenticated(request, reply);
+      if (!userId) return;
+      return { data: preferenceResponse(await persistence.setPreferences(userId, request.body.theme, request.body.accent)) };
+    });
+  }
+
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({
     error: { code: 'NOT_FOUND', message: 'Resource not found.' },
   }));
   app.setErrorHandler((error, request, reply) => {
-    if (typeof error === 'object' && error !== null && 'validation' in error && error.validation) {
+    if (typeof error === 'object' && error !== null && 'statusCode' in error && error.statusCode === 413) {
+      return reply.code(413).send({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request payload is too large.' } });
+    }
+    if (typeof error === 'object' && error !== null && (
+      ('validation' in error && error.validation) || ('statusCode' in error && error.statusCode === 400)
+    )) {
       return reply.code(400).send({ error: { code: 'INVALID_REQUEST', message: 'Request validation failed.' } });
     }
     request.log.error({ err: error }, 'Unhandled request error');
