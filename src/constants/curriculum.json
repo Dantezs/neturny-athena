@@ -17,8 +17,12 @@
     { "id": "knowledge-js-dom", "title": "Manipulação do DOM", "applicableDimensions": [], "draft": true, "curriculumMapping": "pending" }
   ],
   "trails": [
-    { "id": "trail-javascript-foundations", "order": 1, "title": "Fundamentos de JavaScript", "draft": true, "knowledgeIds": ["knowledge-js-variables-types", "knowledge-js-functions-scope", "knowledge-js-dom"] },
-    { "id": "trail-react-zero", "order": 2, "title": "React do zero", "draft": true, "knowledgeIds": ["knowledge-react-components", "knowledge-react-state"] },
-    { "id": "trail-typescript-essential", "order": 3, "title": "TypeScript essencial", "draft": true, "knowledgeIds": ["knowledge-ts-types"] }
+    { "id": "trail-programming-fundamentals", "order": 1, "title": "Programming Fundamentals", "draft": true, "knowledgeIds": [], "areaId": "programming-fundamentals" },
+    { "id": "trail-mathematics", "order": 2, "title": "Mathematics", "draft": true, "knowledgeIds": [], "areaId": "mathematics" },
+    { "id": "trail-computer-science", "order": 3, "title": "Computer Science", "draft": true, "knowledgeIds": [], "areaId": "computer-science" },
+    { "id": "trail-systems-software-engineering", "order": 4, "title": "Systems and Software Engineering", "draft": true, "knowledgeIds": [], "areaId": "systems-software-engineering" },
+    { "id": "trail-artificial-intelligence", "order": 5, "title": "Artificial Intelligence", "draft": true, "knowledgeIds": [], "areaId": "artificial-intelligence" },
+    { "id": "trail-engineering-electronics", "order": 6, "title": "Engineering and Electronics", "draft": true, "knowledgeIds": [], "areaId": "engineering-electronics" },
+    { "id": "trail-english", "order": 7, "title": "English", "draft": true, "knowledgeIds": [], "areaId": "english" }
   ]
 }

@@ -35,6 +35,7 @@ export interface Trail {
   title: string;
   draft: true;
   knowledgeIds: string[];
+  areaId: string;
 }
 
 export interface KnowledgeProgress {

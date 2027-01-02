@@ -42,6 +42,7 @@ export function validateCurriculum(value: unknown): asserts value is {
     });
   });
   uniqueIds(trails, 'trail');
+  const areaIds = new Set(areas.map((area: any) => area.id));
   const orders = new Set<number>();
   trails.forEach((trail: any) => {
     if (!Number.isInteger(trail.order) || trail.order < 1 || orders.has(trail.order)) fail(`trail "${trail.id}" has invalid or duplicate order`);
@@ -50,6 +51,7 @@ export function validateCurriculum(value: unknown): asserts value is {
     trail.knowledgeIds.forEach((id: unknown) => {
       if (typeof id !== 'string' || !knowledgeIds.has(id)) fail(`trail "${trail.id}" references unknown knowledge "${String(id)}"`);
     });
+    if (typeof trail.areaId !== 'string' || !areaIds.has(trail.areaId)) fail(`trail "${trail.id}" references unknown area "${String(trail.areaId)}"`);
   });
   if ([...orders].some((order, index) => !orders.has(index + 1)) || orders.size !== trails.length) {
     fail('trail order must be contiguous starting at 1');
