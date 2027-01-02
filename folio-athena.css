@@ -1,0 +1,31 @@
+/* Camada de identidade Athena sobre a interface original do Folio. O motor 3D permanece do Folio. */
+body[data-athena]{--ui:'DM Sans',system-ui,sans-serif;--serif:'DM Sans',system-ui,sans-serif;--flag:#c18c80}
+body[data-athena] .cap,body[data-athena] #tray,body[data-athena] #bar-name,body[data-athena] .pop,body[data-athena] #panel{border-radius:5px;border:1px solid #b9a29a32;box-shadow:0 14px 35px #0006}
+body[data-athena][data-theme='dark']{--panel:#1b1a1d;--raised:#30282a;--fill:#ffffff10;--fill2:#b9837a40;--text2:#c9b7af}
+body[data-athena] #empty .btn{border-radius:3px}
+body[data-athena-expanded] #bar{padding-right:150px}@media(max-width:600px){body[data-athena-expanded] #bar{padding-right:110px}}
+/* Tema Athena sincronizado com a cor escolhida no aplicativo pai. */
+body[data-athena]{--flag:var(--athena--brand-soft,#c18c80)}
+body[data-athena] .cap,body[data-athena] #tray,body[data-athena] #bar-name,body[data-athena] .pop,body[data-athena] #panel{border-color:color-mix(in srgb,var(--athena--brand,#a96460) 30%,transparent);border-radius:3px}
+body[data-athena][data-theme='dark']{--panel:color-mix(in srgb,var(--athena--brand-deep,#493231) 25%,#171719);--raised:color-mix(in srgb,var(--athena--brand,#a96460) 14%,#272528);--fill2:color-mix(in srgb,var(--athena--brand,#a96460) 26%,transparent);--text2:#c3b9b4}
+body[data-athena][data-theme='light']{--panel:#f5f1ec;--raised:#ffffff;--fill2:color-mix(in srgb,var(--athena--brand,#a96460) 16%,transparent);--text2:#6d6461}
+body[data-athena] #empty{font-family:var(--ui)}body[data-athena] #empty .btn{font-size:12px;letter-spacing:.02em}body[data-athena] :focus-visible{outline-color:var(--athena--brand,#a96460)}
+/* Acabamento de leitura: superfícies Athena, contraste confortável e ações visíveis. */
+body[data-athena]{--ui:'DM Sans',system-ui,-apple-system,sans-serif;--serif:'DM Sans',system-ui,-apple-system,sans-serif}
+body[data-athena][data-theme='dark']{--panel:color-mix(in srgb,var(--athena--brand-deep,#493231) 14%,#17181b);--raised:#29282b;--fill:rgba(255,255,255,.055);--fill2:color-mix(in srgb,var(--athena--brand,#a96460) 26%,transparent);--text2:#c6bdb7;--lift:0 0 0 1px #ffffff12,0 12px 30px #0008}
+body[data-athena][data-theme='light']{--panel:#f8f6f2;--raised:#fffdfa;--fill:rgba(44,37,38,.06);--fill2:color-mix(in srgb,var(--athena--brand,#a96460) 16%,transparent);--text2:#655e5b;--lift:0 0 0 1px #60534b20,0 10px 25px #493b3322}
+body[data-athena][data-night]{--panel:#1d1b1e;--raised:#302a2d;--fill:#ffffff0f;--fill2:color-mix(in srgb,var(--athena--brand,#a96460) 26%,transparent);--text2:#d0c4bd}
+body[data-athena] :is(.cap,#tray,#tray-mini,#bar-name,.pop,#panel,#flag-tip,#toast){border:1px solid color-mix(in srgb,var(--athena--brand,#a96460) 24%,transparent);border-radius:5px;box-shadow:var(--lift)}
+body[data-athena][data-mode='shelf'] .cap{background:color-mix(in srgb,var(--panel) 84%,transparent);backdrop-filter:blur(9px)}
+body[data-athena] .ib{border-radius:4px;min-width:40px;height:40px}
+body[data-athena] :is(#rb-pages,#rb-back,.btn,.menu button,.rows button){border-radius:4px}
+body[data-athena] .ib:hover:not(:disabled),body[data-athena] .btn:hover,body[data-athena] .menu button:hover,body[data-athena] .rows button:hover{background:var(--fill2)}
+body[data-athena] :is(.ib[aria-pressed='true'],.ib[aria-expanded='true'],.toggle[aria-pressed='true']){background:var(--fill2);color:var(--fg)}
+body[data-athena] :is(#bar-name,#rb-pages){font-family:var(--ui);font-size:13px;font-weight:600;letter-spacing:0}
+body[data-athena] #tray{height:58px;padding:0 7px;gap:2px}
+body[data-athena] #empty-add{border-radius:7px;background:var(--panel);border:1px solid color-mix(in srgb,var(--athena--brand,#a96460) 34%,transparent)}
+body[data-athena] #empty .btn{font-size:12px;border-radius:4px;border:1px solid color-mix(in srgb,var(--athena--brand,#a96460) 24%,transparent);color:var(--fg)}
+body[data-athena] :is(.pop,#panel) input,body[data-athena] :is(.pop,#panel) textarea,body[data-athena] :is(.pop,#panel) select{color:var(--fg);caret-color:var(--athena--brand,#a96460)}
+body[data-athena] #rb-bookmark[aria-pressed='true']{color:var(--athena--brand-soft,#c18c80)}
+body[data-athena] :focus-visible{outline:2px solid var(--athena--brand,#a96460);outline-offset:2px}
+@media(max-width:600px){body[data-athena] #tray{height:52px;max-width:calc(100vw - 16px)}body[data-athena] .ib{min-width:35px;height:38px}body[data-athena] #rb-pages{min-width:68px;font-size:12px}}

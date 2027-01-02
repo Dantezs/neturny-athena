@@ -1,0 +1,29 @@
+{
+  "name": "athena",
+  "version": "1.0.0",
+  "description": "Athena — Seu conhecimento em movimento",
+  "scripts": {
+    "dev": "npm run build && node dist/server/main.js",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate --schema prisma/schema.prisma",
+    "lint": "eslint \"tests/*.test.cjs\" tests/preservation/critical-flows.test.mjs",
+    "test": "npm run build && node --test tests/curriculum.test.cjs tests/backend.test.cjs tests/preservation/critical-flows.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "eslint": "^8.57.0",
+    "http-server": "^14.1.1",
+    "prisma": "^6.19.3",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/rate-limit": "^11.3.1",
+    "@fastify/static": "^11.0.0",
+    "@prisma/client": "^6.19.3",
+    "argon2": "^0.45.3",
+    "fastify": "^5.12.10"
+  }
+}

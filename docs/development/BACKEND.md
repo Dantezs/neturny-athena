@@ -1,0 +1,44 @@
+# Backend local — fundação inicial
+
+Este servidor Fastify é uma fundação de desenvolvimento, não um deployment
+production-ready. A UI em `app.html` continua sem proteção de sessão; somente
+`/api/auth/me` exige uma sessão, e a integração do login será uma etapa
+posterior. Não há CORS aberto.
+
+## Configuração
+
+Variáveis obrigatórias/aceitas:
+
+- `DATABASE_URL`: URL PostgreSQL Prisma, por exemplo a URL local descrita em
+  `LOCAL-POSTGRES.md` (`postgresql://athena_dev:athena_dev_password@127.0.0.1:5432/athena_dev?schema=public`).
+- `HOST` (padrão `127.0.0.1`), `PORT` (padrão `8000`), `NODE_ENV`
+  (`development`, `test` ou `production`).
+- `PUBLIC_ORIGIN` (padrão `http://127.0.0.1:<PORT>`); mutações autenticadas
+  exigem Origin exatamente correspondente.
+- `REGISTRATION_ENABLED` só habilita cadastro se igual a `true`; o padrão é
+  desabilitado.
+- `SESSION_TTL_SECONDS` é limitado a 300–2592000; padrão temporário: 86400
+  (24 horas). “Manter conectado”/renovação e recuperação de senha não existem.
+
+Inicialização: `npm run db:generate`, `npm run build`, exportar variáveis e
+`npm run dev`. Health check: `/health`. As páginas existentes ficam em `/` e
+`/app.html`; Folio permanece em `/folio/`.
+
+## Banco e segurança
+
+O schema e a migration inicial estão em `prisma/`. A migration foi gerada e
+validada, mas não aplicada a nenhum banco. Não há migração automática nem
+alteração nos stores locais. A camada Prisma é o adapter de produção; os testes
+HTTP usam repository fake em memória, não simulam operação PostgreSQL.
+
+Tokens de sessão aleatórios são enviados apenas em cookie HttpOnly, SameSite
+Lax, Secure sob `NODE_ENV=production`; somente SHA-256 do token é persistido.
+Senhas usam Argon2id. Cadastro está desligado por padrão, falha de login é
+genérica, e rotas de autenticação são limitadas por IP pelo plugin de rate
+limit. Este baseline ainda requer revisão de segurança operacional, TLS,
+segredos/backup e testes de integração com PostgreSQL antes de qualquer
+exposição pública.
+
+Login não importa nem apaga `localStorage`/IndexedDB. Sincronização de notas,
+preferências, favoritos, documentos e PDFs continua opt-in e bloqueada por
+decisões de produto/persistência pendentes.
