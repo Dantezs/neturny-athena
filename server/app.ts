@@ -8,6 +8,7 @@ import fastifyStatic from '@fastify/static';
 import argon2 from 'argon2';
 import type { AuthRepository } from './auth-repository';
 import type { ServerConfig } from './env';
+import { UnimplementedDashboardSummaryProvider, type DashboardSummaryProvider } from './dashboard-summary';
 import type { PersistenceRepository, PreferencesRecord } from './persistence-repository';
 import { PersistenceService } from './persistence-repository';
 
@@ -22,6 +23,7 @@ export interface AppOptions {
   persistenceRepository?: PersistenceRepository;
   webRoot?: string;
   now?: () => Date;
+  dashboardSummaryProvider?: DashboardSummaryProvider;
 }
 
 function hashToken(token: string): string {
@@ -34,6 +36,7 @@ function normalizeEmail(email: string): string {
 
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const { config, authRepository } = options;
+  const dashboardSummaryProvider = options.dashboardSummaryProvider ?? new UnimplementedDashboardSummaryProvider();
   const now = options.now ?? (() => new Date());
   const app = Fastify({
     logger: false,
@@ -148,6 +151,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     const session = await sessionUser(request.cookies[SESSION_COOKIE]);
     if (!session) return reply.code(401).send({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required.' } });
     return { data: { user: { id: session.user.id, email: session.user.email } } };
+  });
+
+  app.get('/api/dashboard/summary', async (request, reply) => {
+    const session = await sessionUser(request.cookies[SESSION_COOKIE]);
+    if (!session) {
+      return reply.code(401).send({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required.' } });
+    }
+    // Identity is taken exclusively from the validated session, never request input.
+    return { data: await dashboardSummaryProvider.getSummary(session.user.id) };
   });
 
   app.post('/api/auth/logout', async (request, reply) => {
