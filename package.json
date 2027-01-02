@@ -11,9 +11,6 @@
     "lint": "eslint \"tests/*.test.cjs\" tests/preservation/critical-flows.test.mjs",
 <<<<<<< HEAD
     "test": "npm run build && node --test tests/curriculum.test.cjs tests/curriculum-ui-source.test.cjs tests/trails-domain.test.cjs tests/backend.test.cjs tests/admin-user.test.cjs tests/preservation/critical-flows.test.mjs tests/dashboard-ui.test.cjs tests/dashboard-api.test.cjs tests/xp-service.test.cjs tests/xp-repository.test.cjs"
-=======
-    "test": "npm run build && node --test tests/curriculum.test.cjs tests/curriculum-ui-source.test.cjs tests/trails-domain.test.cjs tests/backend.test.cjs tests/preservation/critical-flows.test.mjs tests/dashboard-ui.test.cjs tests/dashboard-api.test.cjs tests/xp-service.test.cjs tests/xp-repository.test.cjs"
->>>>>>> curriculum-trails-final
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
