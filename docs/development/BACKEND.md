@@ -15,10 +15,13 @@ Variáveis obrigatórias/aceitas:
   (`development`, `test` ou `production`).
 - `PUBLIC_ORIGIN` (padrão `http://127.0.0.1:<PORT>`); mutações autenticadas
   exigem Origin exatamente correspondente.
-- Cadastro público está fechado: `/api/auth/register` não existe. Provisionamento
-  de usuários é admin-only por `npm run admin:create-user` (executa build antes
-  de rodar). Defina `DATABASE_URL` no ambiente; senha é solicitada sem eco e
-  nunca deve ser passada como argumento ou variável. O comando não lê `.env`.
+- Cadastro público está decidido fechado: `/api/auth/register` não existe e
+  nenhum valor de ambiente ou configuração do servidor pode habilitá-lo.
+  Provisionamento de usuários é admin-only por `npm run admin:create-user`
+  (executa build antes de rodar). Defina `DATABASE_URL` no ambiente; informe
+  email como argumento opcional ou no prompt e digite a senha no prompt sem
+  eco. Nunca passe senha por argumento ou variável de ambiente. Duplicatas
+  falham sem alterar conta existente; o comando não lê `.env`.
 - `SESSION_TTL_SECONDS` é limitado a 300–2592000; padrão temporário: 86400
   (24 horas). “Manter conectado”/renovação e recuperação de senha não existem.
 

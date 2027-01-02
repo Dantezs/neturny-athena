@@ -367,14 +367,16 @@ unidades, conhecimentos, trilhas e validação de relações ainda pendentes.
   (`/`, `/app.html`, `/folio/`, leitor e bridge) e shutdown gracioso.
 - `User` e `Session` Prisma; email normalizado no app e constraint SQL; migration
   gerada/validada, nunca aplicada. Session guarda SHA-256 de token aleatório.
-- Cadastro público fechado, provisionamento inicial admin-only pendente (sem
-  CLI), login/logout/me, Argon2id,
+- Auto-cadastro público permanentemente fechado (rota removida e sem opção de
+  configuração); provisionamento de usuários admin-only por
+  `npm run admin:create-user` (CLI implementada), login/logout/me, Argon2id,
   falha genérica, cookies HttpOnly/SameSite=Lax/Secure em produção, expiração
   configurável, rate limiting e verificação exata de Origin nas mutações.
 - Repository contract + adapter Prisma e testes HTTP com repository fake,
   sem alegar teste de persistência PostgreSQL.
-- Nenhuma alteração aos stores locais. Login da UI não foi conectado e
-  `/app.html` não é protegido; não há autorização geral de app.
+- Nenhuma alteração aos stores locais. A UI usa autenticação real; `/app.html`
+  exige sessão, com exceção explícita da demo `?demo=1`. O logout UI e a
+  autorização geral de todas as telas ainda não estão implementados.
 
 **Slice server-side seguinte — notas e aparência (sem integração de UI):**
 - Adicionados modelos Prisma `AthenaNote` e `UserPreferences` e migration
@@ -412,12 +414,11 @@ do adapter Prisma aguardam integração com serviço local.
 **Limitações/pendências:** auditoria `npm audit --omit=dev` encontrou 6
 vulnerabilidades transitivas (4 high, 2 moderate; correção sugerida implica
 upgrade major do Prisma/plugin e não foi aplicada). Não houve validação em
-PostgreSQL real. Cadastro público está decidido fechado e não existe rota no
-app; provisionamento inicial é admin-only e ainda não tem CLI. Recovery e
-política de renovação seguem decisões pendentes.
-`app.html` is protegido por sessão; `?demo=1` permite acesso explicitamente
-demonstrativo. O formulário de login usa autenticação real; logout pela UI
-continua pendente. Provisionamento inicial é admin-only via CLI.
+PostgreSQL real. Cadastro público permanece fechado e não existe rota nem
+configuração que a reabra; provisionamento é admin-only via CLI. Recovery e
+política de renovação seguem decisões pendentes. `app.html` exige sessão,
+enquanto `?demo=1` permite acesso explicitamente demonstrativo; logout pela UI
+continua pendente.
 Sincronização/importação de stores é opt-in futuro; não tocar em localStorage/
 IndexedDB, migração de conta, XP, repetição espaçada ou upload de PDF nesta fase.
 
