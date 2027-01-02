@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const argon2 = require('argon2');
+const { createHash } = require('node:crypto');
 const { buildApp } = require('../dist/server/app.js');
 const { buildPrismaApp } = require('../dist/server/composition.js');
 const { loadConfig } = require('../dist/server/env.js');
@@ -23,12 +24,6 @@ class TestRepository {
     if (this.users.has(email)) throw Object.assign(new Error('duplicate'), { code: 'P2002' });
     const user = { id: `user-${this.users.size + 1}`, email, passwordHash };
     this.users.set(email, user);
-    return user;
-  }
-
-  async createAccountWithSession(email, passwordHash, tokenHash, expiresAt) {
-    const user = await this.createUser(email, passwordHash);
-    this.sessions.set(tokenHash, { id: `session-${this.sessions.size + 1}`, userId: user.id, expiresAt, revokedAt: null });
     return user;
   }
 
@@ -93,12 +88,23 @@ const config = (changes = {}) => ({
 });
 const reqHeaders = { origin, 'content-type': 'application/json' };
 const account = (email = 'person@example.test', password = 'correct-horse-battery') => ({ email, password });
+async function seedSession(repository, email = account().email, password = account().password, now = new Date()) {
+  const user = await repository.createUser(email, await argon2.hash(password));
+  const token = `fixture-${user.id}-session-token`;
+  await repository.createSession(user.id, createHash('sha256').update(token).digest('hex'), new Date(now.getTime() + 86400000));
+  return { user, token };
+}
 
+<<<<<<< HEAD
 test('environment validation is strict and public registration has no setting', () => {
+=======
+test('environment validation is strict', () => {
+>>>>>>> auth-ui
   const loaded = loadConfig({
     NODE_ENV: 'test',
     DATABASE_URL: 'postgresql://u:p@127.0.0.1:5432/db?schema=public',
   });
+<<<<<<< HEAD
   assert.equal(Object.hasOwn(loaded, 'registrationEnabled'), false);
   const legacyFlag = loadConfig({
     NODE_ENV: 'test',
@@ -106,22 +112,48 @@ test('environment validation is strict and public registration has no setting', 
     REGISTRATION_ENABLED: 'true',
   });
   assert.equal(Object.hasOwn(legacyFlag, 'registrationEnabled'), false);
+=======
+  assert.equal(loaded.publicOrigin, 'http://127.0.0.1:8000');
+>>>>>>> auth-ui
   assert.throws(() => loadConfig({ DATABASE_URL: 'sqlite:bad' }), /PostgreSQL URL/);
   assert.throws(() => loadConfig({ DATABASE_URL: 'postgresql://u:p@host/db', PORT: '70000' }), /PORT/);
   assert.throws(() => loadConfig({ DATABASE_URL: 'postgresql://u:p@host/db', SESSION_TTL_SECONDS: '10' }), /SESSION_TTL_SECONDS/);
   assert.throws(() => loadConfig({ DATABASE_URL: 'postgresql://u:p@host/db', NODE_ENV: 'production' }), /HTTPS/);
 });
 
-test('health and preserved same-origin entry points are served', async (t) => {
-  const app = await buildApp({ config: config(), authRepository: new TestRepository() });
+test('health and public same-origin entry points are served; app requires a session or explicit demo', async (t) => {
+  const repository = new TestRepository();
+  const app = await buildApp({ config: config(), authRepository: repository });
   t.after(() => app.close());
   assert.deepEqual((await app.inject('/health')).json(), { status: 'ok' });
   assert.match((await app.inject('/')).body, /id="login-form"/);
-  assert.match((await app.inject('/app.html')).body, /data-page="dashboard"/);
+  assert.equal((await app.inject('/app.html')).statusCode, 302);
+  assert.match((await app.inject('/app.html?demo=1')).body, /data-page="dashboard"/);
+  const hash = await argon2.hash(account().password);
+  await repository.createUser(account().email, hash);
+  const login = await app.inject({ method: 'POST', url: '/api/auth/login', headers: reqHeaders, payload: account() });
+  const token = login.cookies.find(({ name }) => name === 'athena_session').value;
+  assert.match((await app.inject({ url: '/app.html', headers: { cookie: `athena_session=${token}` } })).body, /data-page="dashboard"/);
   assert.equal((await app.inject('/folio/index.html')).statusCode, 200);
   for (const path of ['/leitor.css', '/leitor.js', '/folio-bridge.js', '/folio-athena.css']) {
     assert.equal((await app.inject(path)).statusCode, 200, `${path} remains served`);
   }
+});
+
+test('login issues an HttpOnly same-origin session cookie and rejects invalid credentials', async (t) => {
+  const repository = new TestRepository();
+  await repository.createUser(account().email, await argon2.hash(account().password));
+  const app = await buildApp({ config: config(), authRepository: repository });
+  t.after(() => app.close());
+  const valid = await app.inject({ method: 'POST', url: '/api/auth/login', headers: reqHeaders, payload: account() });
+  assert.equal(valid.statusCode, 200);
+  const cookie = valid.cookies.find(({ name }) => name === 'athena_session');
+  assert.equal(cookie.httpOnly, true);
+  assert.equal(cookie.sameSite, 'Lax');
+  assert.doesNotMatch(valid.body, /token|password/i);
+  const invalid = await app.inject({ method: 'POST', url: '/api/auth/login', headers: reqHeaders, payload: account(account().email, 'incorrect-password') });
+  assert.equal(invalid.statusCode, 401);
+  assert.equal(invalid.cookies.some(({ name }) => name === 'athena_session'), false);
 });
 
 test('invalid login is generic and never returns password/session hashes', async (t) => {
@@ -139,19 +171,37 @@ test('invalid login is generic and never returns password/session hashes', async
   assert.doesNotMatch(responses[0].body, /password_hash|passwordHash|session/i);
 });
 
+<<<<<<< HEAD
 test('public registration is unavailable even with a legacy config flag; mutating auth enforces Origin', async (t) => {
   const app = await buildApp({ config: config(), authRepository: new TestRepository() });
   t.after(() => app.close());
   const unavailable = await app.inject({ method: 'POST', url: '/api/auth/register', headers: reqHeaders, payload: account() });
   assert.equal(unavailable.statusCode, 404);
+=======
+test('public registration is unavailable even when config receives registrationEnabled=true', async (t) => {
+  const repository = new TestRepository();
+  const app = await buildApp({ config: config(), authRepository: repository });
+  t.after(() => app.close());
+  const response = await app.inject({ method: 'POST', url: '/api/auth/register', headers: reqHeaders, payload: account() });
+  assert.equal(response.statusCode, 404);
+  assert.equal(repository.users.size, 0);
+>>>>>>> auth-ui
   const crossOrigin = await app.inject({ method: 'POST', url: '/api/auth/login', headers: { ...reqHeaders, origin: 'https://attacker.invalid' }, payload: account() });
   assert.equal(crossOrigin.statusCode, 403);
 });
 
+<<<<<<< HEAD
 test('login issues a hashed session that expires and can be revoked', async (t) => {
+=======
+test('seeded user login creates expiring, revocable server session', async (t) => {
+>>>>>>> auth-ui
   const repository = new TestRepository();
   await repository.createUser('person@example.test', await argon2.hash(account().password, { type: argon2.argon2id }));
   let now = new Date('2027-01-01T00:00:00Z');
+<<<<<<< HEAD
+=======
+  await repository.createUser(account().email, await argon2.hash(account().password, { type: argon2.argon2id }));
+>>>>>>> auth-ui
   const app = await buildApp({ config: config(), authRepository: repository, now: () => new Date(now) });
   t.after(() => app.close());
   const response = await app.inject({ method: 'POST', url: '/api/auth/login', headers: reqHeaders, payload: account() });
@@ -172,6 +222,7 @@ test('login issues a hashed session that expires and can be revoked', async (t) 
   assert.equal((await app.inject({ url: '/api/auth/me', headers: { cookie: `athena_session=${cookie.value}` } })).statusCode, 401);
 });
 
+<<<<<<< HEAD
 test('login rejects invalid payloads and production session cookie is Secure', async (t) => {
   const repository = new TestRepository();
   await repository.createUser('secure@example.test', await argon2.hash(account().password, { type: argon2.argon2id }));
@@ -179,6 +230,22 @@ test('login rejects invalid payloads and production session cookie is Secure', a
   t.after(() => app.close());
   const extra = await app.inject({ method: 'POST', url: '/api/auth/login', headers: reqHeaders, payload: { ...account(), userId: 'attacker' } });
   assert.equal(extra.statusCode, 400);
+=======
+test('registration route is absent and login validation rejects unknown fields', async (t) => {
+  const app = await buildApp({ config: config(), authRepository: new TestRepository() });
+  t.after(() => app.close());
+  const response = await app.inject({ method: 'POST', url: '/api/auth/register', headers: reqHeaders, payload: { ...account('bad@example.test', 'short'), extra: true } });
+  assert.equal(response.statusCode, 404);
+  const extraAuthField = await app.inject({ method: 'POST', url: '/api/auth/login', headers: reqHeaders, payload: { ...account(), userId: 'attacker' } });
+  assert.equal(extraAuthField.statusCode, 400);
+});
+
+test('production session cookie is Secure', async (t) => {
+  const repository = new TestRepository();
+  await repository.createUser('secure@example.test', await argon2.hash(account().password));
+  const app = await buildApp({ config: config({ nodeEnv: 'production' }), authRepository: repository });
+  t.after(() => app.close());
+>>>>>>> auth-ui
   const response = await app.inject({ method: 'POST', url: '/api/auth/login', headers: reqHeaders, payload: account('secure@example.test') });
   assert.equal(response.statusCode, 200);
   assert.equal(response.cookies.find(({ name }) => name === 'athena_session').secure, true);
@@ -192,6 +259,7 @@ test('authenticated notes CRUD is session-owned, isolated and validates payloads
     persistenceRepository: repository,
   });
   t.after(() => app.close());
+<<<<<<< HEAD
   const tokenFor = async (email) => {
     await repository.createUser(email, await argon2.hash(account().password, { type: argon2.argon2id }));
     const response = await app.inject({ method: 'POST', url: '/api/auth/login', headers: reqHeaders, payload: account(email) });
@@ -200,6 +268,10 @@ test('authenticated notes CRUD is session-owned, isolated and validates payloads
   };
   const alice = await tokenFor('alice@example.test');
   const bob = await tokenFor('bob@example.test');
+=======
+  const alice = (await seedSession(repository, 'alice@example.test')).token;
+  const bob = (await seedSession(repository, 'bob@example.test')).token;
+>>>>>>> auth-ui
   const auth = (token) => ({ origin, cookie: `athena_session=${token}`, 'content-type': 'application/json' });
   assert.equal((await app.inject({ method: 'GET', url: '/api/notes' })).statusCode, 401);
   const created = await app.inject({
@@ -278,9 +350,13 @@ test('maximum JSON-escaped note body fits parser limit and oversized payload ret
   const repository = new TestRepository();
   const app = await buildApp({ config: config(), authRepository: repository, persistenceRepository: repository });
   t.after(() => app.close());
+<<<<<<< HEAD
   await repository.createUser('person@example.test', await argon2.hash(account().password, { type: argon2.argon2id }));
   const loggedIn = await app.inject({ method: 'POST', url: '/api/auth/login', headers: reqHeaders, payload: account() });
   const token = loggedIn.cookies.find(({ name }) => name === 'athena_session').value;
+=======
+  const token = (await seedSession(repository)).token;
+>>>>>>> auth-ui
   const headers = { ...reqHeaders, cookie: `athena_session=${token}` };
   const escapedAstralBody = String.raw`{"title":"UTF-8","body":"${'\\uD800\\uDC00'.repeat(16000)}"}`;
   const valid = await app.inject({ method: 'POST', url: '/api/notes', headers, payload: escapedAstralBody });
@@ -307,9 +383,13 @@ test('appearance preferences are authenticated, user-scoped and constrained to s
     persistenceRepository: repository,
   });
   t.after(() => app.close());
+<<<<<<< HEAD
   await repository.createUser('person@example.test', await argon2.hash(account().password, { type: argon2.argon2id }));
   const loggedIn = await app.inject({ method: 'POST', url: '/api/auth/login', headers: reqHeaders, payload: account() });
   const token = loggedIn.cookies.find(({ name }) => name === 'athena_session').value;
+=======
+  const token = (await seedSession(repository)).token;
+>>>>>>> auth-ui
   const headers = { ...reqHeaders, cookie: `athena_session=${token}` };
   assert.equal((await app.inject({ method: 'GET', url: '/api/preferences/appearance' })).statusCode, 401);
   assert.deepEqual(

@@ -11,20 +11,6 @@ export class PrismaAuthRepository implements AuthRepository {
     });
   }
 
-  createAccountWithSession(email: string, passwordHash: string, tokenHash: string, expiresAt: Date): Promise<UserRecord> {
-    return this.prisma.$transaction(async (transaction) => {
-      const user = await transaction.user.create({
-        data: { email, passwordHash },
-        select: { id: true, email: true, passwordHash: true },
-      });
-      await transaction.session.create({
-        data: { userId: user.id, tokenHash, expiresAt },
-        select: { id: true },
-      });
-      return user;
-    });
-  }
-
   createSession(userId: string, tokenHash: string, expiresAt: Date): Promise<void> {
     return this.prisma.session.create({
       data: { userId, tokenHash, expiresAt },

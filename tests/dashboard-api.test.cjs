@@ -1,6 +1,7 @@
 const argon2 = require('argon2');
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const { buildApp } = require('../dist/server/app.js');
 
 class TestRepository {
@@ -13,11 +14,6 @@ class TestRepository {
     if (this.users.has(email)) throw Object.assign(new Error('duplicate'), { code: 'P2002' });
     const user = { id: `user-${this.users.size + 1}`, email, passwordHash };
     this.users.set(email, user);
-    return user;
-  }
-  async createAccountWithSession(email, passwordHash, tokenHash, expiresAt) {
-    const user = await this.createUser(email, passwordHash);
-    await this.createSession(user.id, tokenHash, expiresAt);
     return user;
   }
   async createSession(userId, tokenHash, expiresAt) {
@@ -45,11 +41,19 @@ const config = {
   databaseUrl: 'postgresql://test:test@127.0.0.1:5432/test',
 };
 
+<<<<<<< HEAD
 async function login(app, repository, email) {
   await repository.createUser(email, await argon2.hash('correct-horse-battery'));
   const response = await app.inject({ method: 'POST', url: '/api/auth/login', headers: { origin, 'content-type': 'application/json' }, payload: { email, password: 'correct-horse-battery' } });
   assert.equal(response.statusCode, 200);
   return { userId: repository.users.get(email).id, cookie: response.cookies.find(({ name }) => name === 'athena_session').value };
+=======
+async function seedUser(repository, email) {
+  const user = await repository.createUser(email, 'test-fixture-password-hash');
+  const token = `fixture-${user.id}-session-token`;
+  await repository.createSession(user.id, createHash('sha256').update(token).digest('hex'), new Date(Date.now() + 86400000));
+  return { userId: user.id, cookie: token };
+>>>>>>> auth-ui
 }
 
 test('dashboard summary requires an active session', async (t) => {
@@ -74,8 +78,13 @@ test('dashboard provider receives only the authenticated user identity', async (
     },
   });
   t.after(() => app.close());
+<<<<<<< HEAD
   const first = await login(app, repository, 'first@example.test');
   const second = await login(app, repository, 'second@example.test');
+=======
+  const first = await seedUser(repository, 'first@example.test');
+  const second = await seedUser(repository, 'second@example.test');
+>>>>>>> auth-ui
   const response = await app.inject({
     url: `/api/dashboard/summary?userId=${encodeURIComponent(second.userId)}`,
     headers: { cookie: `athena_session=${first.cookie}` },
@@ -89,7 +98,11 @@ test('unimplemented metrics remain explicitly unavailable', async (t) => {
   const repository = new TestRepository();
   const app = await buildApp({ config, authRepository: repository });
   t.after(() => app.close());
+<<<<<<< HEAD
   const user = await login(app, repository, 'unavailable@example.test');
+=======
+  const user = await seedUser(repository, 'unavailable@example.test');
+>>>>>>> auth-ui
   const response = await app.inject({
     url: '/api/dashboard/summary',
     headers: { cookie: `athena_session=${user.cookie}` },
@@ -112,7 +125,11 @@ test('provider failures use the generic internal error response', async (t) => {
     dashboardSummaryProvider: { async getSummary() { throw new Error('private provider details'); } },
   });
   t.after(() => app.close());
+<<<<<<< HEAD
   const user = await login(app, repository, 'failure@example.test');
+=======
+  const user = await seedUser(repository, 'failure@example.test');
+>>>>>>> auth-ui
   const response = await app.inject({
     url: '/api/dashboard/summary',
     headers: { cookie: `athena_session=${user.cookie}` },

@@ -11,6 +11,7 @@ import type { ServerConfig } from './env';
 import { UnimplementedDashboardSummaryProvider, type DashboardSummaryProvider } from './dashboard-summary';
 import type { PersistenceRepository, PreferencesRecord } from './persistence-repository';
 import { PersistenceService } from './persistence-repository';
+import { normalizeEmail } from './admin-user';
 
 const SESSION_COOKIE = 'athena_session';
 const EMAIL_PATTERN = '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$';
@@ -28,10 +29,6 @@ export interface AppOptions {
 
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
-}
-
-function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
 }
 
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
@@ -58,7 +55,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.get('/health', async () => ({ status: 'ok' }));
   const webRoot = path.resolve(options.webRoot ?? process.cwd());
   app.get('/', async (_request, reply) => reply.type('text/html; charset=utf-8').send(await readFile(path.join(webRoot, 'index.html'))));
-  app.get('/app.html', async (_request, reply) => reply.type('text/html; charset=utf-8').send(await readFile(path.join(webRoot, 'app.html'))));
+  app.get('/app.html', async (request, reply) => {
+    if (request.query && typeof request.query === 'object' && (request.query as Record<string, unknown>).demo === '1') {
+      return reply.type('text/html; charset=utf-8').send(await readFile(path.join(webRoot, 'app.html')));
+    }
+    const session = await sessionUser(request.cookies[SESSION_COOKIE]);
+    if (!session) return reply.redirect('/?session=expired', 302);
+    return reply.type('text/html; charset=utf-8').send(await readFile(path.join(webRoot, 'app.html')));
+  });
   const publicAssets: Record<string, string> = {
     '/leitor.css': 'text/css; charset=utf-8',
     '/leitor.js': 'text/javascript; charset=utf-8',

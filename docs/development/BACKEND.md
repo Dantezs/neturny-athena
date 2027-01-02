@@ -1,9 +1,9 @@
 # Backend local — fundação inicial
 
 Este servidor Fastify é uma fundação de desenvolvimento, não um deployment
-production-ready. A UI em `app.html` continua sem proteção de sessão; somente
-`/api/auth/me` exige uma sessão, e a integração do login será uma etapa
-posterior. Não há CORS aberto.
+production-ready. O formulário de login em `index.html` autentica pelo backend,
+e `/app.html` exige sessão (exceto a rota explícita de demonstração
+`/app.html?demo=1`). Não há CORS aberto.
 
 ## Configuração
 
@@ -15,6 +15,16 @@ Variáveis obrigatórias/aceitas:
   (`development`, `test` ou `production`).
 - `PUBLIC_ORIGIN` (padrão `http://127.0.0.1:<PORT>`); mutações autenticadas
   exigem Origin exatamente correspondente.
+<<<<<<< HEAD
+=======
+- Cadastro público está decidido fechado: `/api/auth/register` não existe e
+  nenhum valor de ambiente ou configuração do servidor pode habilitá-lo.
+  Provisionamento de usuários é admin-only por `npm run admin:create-user`
+  (executa build antes de rodar). Defina `DATABASE_URL` no ambiente; informe
+  email como argumento opcional ou no prompt e digite a senha no prompt sem
+  eco. Nunca passe senha por argumento ou variável de ambiente. Duplicatas
+  falham sem alterar conta existente; o comando não lê `.env`.
+>>>>>>> auth-ui
 - `SESSION_TTL_SECONDS` é limitado a 300–2592000; padrão temporário: 86400
   (24 horas). “Manter conectado”/renovação e recuperação de senha não existem.
 
@@ -31,10 +41,15 @@ HTTP usam repository fake em memória, não simulam operação PostgreSQL.
 
 Tokens de sessão aleatórios são enviados apenas em cookie HttpOnly, SameSite
 Lax, Secure sob `NODE_ENV=production`; somente SHA-256 do token é persistido.
+<<<<<<< HEAD
 Senhas usam Argon2id. Cadastro público está permanentemente fechado no app; não
 há endpoint nem configuração que o reabra. O provisionamento inicial de usuário
 é admin-only e permanece pendente (ainda sem CLI). Falha de login é genérica,
 e rotas de autenticação são limitadas por IP pelo plugin de rate
+=======
+Senhas usam Argon2id. Cadastro público está fechado, falha de login é
+genérica, e rotas de autenticação são limitadas por IP pelo plugin de rate
+>>>>>>> auth-ui
 limit. Este baseline ainda requer revisão de segurança operacional, TLS,
 segredos/backup e testes de integração com PostgreSQL antes de qualquer
 exposição pública.
