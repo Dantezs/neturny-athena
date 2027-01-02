@@ -6,7 +6,7 @@ const source = async (path) => readFile(new URL(`../../${path}`, import.meta.url
 
 // These source-marker checks guard preservation only; they do not execute the page
 // or prove that login, navigation, storage, or the Folio integration works.
-test('static login preservation markers include the demo disclosure and unauthenticated prototype flow', async () => {
+test('static login preservation markers include same-origin authentication and retained controls', async () => {
   const html = await source('index.html');
   assert.match(html, /<form\b[^>]*\bid="login-form"/);
   assert.match(html, /id="email"[^>]*type="email"[^>]*required/);
@@ -14,12 +14,11 @@ test('static login preservation markers include the demo disclosure and unauthen
   assert.match(html, /id="toggle-password"/);
   assert.match(html, /id="forgot"/);
   assert.match(html, /id="remember"[^>]*disabled/);
-  assert.match(html, /id="demo-info"[^>]*>[\s\S]*?não são enviados nem autenticados/);
-  // The page explicitly discloses that credentials are not sent/authenticated.
-  // This loose marker only guards the prototype's local submit/redirect code.
-  assert.match(html, /querySelector\(['"]#login-form['"]\)\.addEventListener\(['"]submit['"],\s*e\s*=>\s*\{\s*e\.preventDefault\(\)/);
-  assert.match(html, /password\.value\s*=\s*['"]['"]\s*;\s*location\.href\s*=\s*['"]app\.html['"]/);
-  assert.doesNotMatch(html, /fetch\([^)]*(?:login|auth)|\/api\/(?:login|auth)/i);
+  assert.match(html, /id="demo-info"[^>]*>[\s\S]*?Entre com sua conta/);
+  assert.match(html, /fetch\(['"]\/api\/auth\/login['"]/);
+  assert.match(html, /credentials:['"]same-origin['"]/);
+  assert.match(html, /app\.html\?demo=1/);
+  assert.doesNotMatch(html, /localStorage\.(?:setItem|getItem)\([^)]*(?:password|token)/i);
 });
 
 test('static app preservation markers retain navigation/library hooks and Folio plus legacy mount points', async () => {

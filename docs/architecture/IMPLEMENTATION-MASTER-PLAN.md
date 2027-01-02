@@ -142,7 +142,7 @@ Implementation requirements:
 1. Inspect the current login implementation and identify its existing behavior.
 2. Preserve its layout, visual elements and interactions.
 3. Connect it to the authentication backend.
-4. Implement secure registration and login flows where required.
+4. Implement secure login; public self-service registration is explicitly closed.
 5. Add session persistence and logout.
 6. Protect authenticated routes and user-specific resources.
 7. Handle invalid credentials, expired sessions and network errors.
@@ -366,13 +366,17 @@ unidades, conhecimentos, trilhas e validação de relações ainda pendentes.
   (`/`, `/app.html`, `/folio/`, leitor e bridge) e shutdown gracioso.
 - `User` e `Session` Prisma; email normalizado no app e constraint SQL; migration
   gerada/validada, nunca aplicada. Session guarda SHA-256 de token aleatório.
-- Registro configurável e desligado por padrão, login/logout/me, Argon2id,
+- Auto-cadastro público permanentemente fechado (rota removida e sem opção de
+  configuração), login/logout/me no backend, Argon2id,
   falha genérica, cookies HttpOnly/SameSite=Lax/Secure em produção, expiração
   configurável, rate limiting e verificação exata de Origin nas mutações.
 - Repository contract + adapter Prisma e testes HTTP com repository fake,
   sem alegar teste de persistência PostgreSQL.
-- Nenhuma alteração aos stores locais. Login da UI não foi conectado e
-  `/app.html` não é protegido; não há autorização geral de app.
+- O formulário de login em `index.html` chama a API e apresenta estados de
+  carregamento/erro; `/app.html` exige sessão, com exceção explícita da demo
+  `?demo=1`. Logout existe no backend, mas logout UI e autorização geral de
+  todas as rotas/telas ainda não estão implementados. Stores locais não foram
+  alterados.
 
 **Slice server-side seguinte — notas e aparência (sem integração de UI):**
 - Adicionados modelos Prisma `AthenaNote` e `UserPreferences` e migration
@@ -407,12 +411,17 @@ O teste de preservação usa marcadores estáticos de fonte, não é behavioral/
 PostgreSQL não foi iniciado e migration não foi aplicada; consultas/transactions
 do adapter Prisma aguardam integração com serviço local.
 
-**Limitações/pendências:** auditoria `npm audit --omit=dev` encontrou 6
+**Limitações/pendências:** cadastro público está decidido fechado. Provisionamento
+de usuário é admin-only; provisionamento inicial ainda depende de ferramenta/CLI
+se não houver mecanismo operacional existente (não implementado nesta entrega).
+Auditoria `npm audit --omit=dev` encontrou 6
 vulnerabilidades transitivas (4 high, 2 moderate; correção sugerida implica
 upgrade major do Prisma/plugin e não foi aplicada). Não houve validação em
-PostgreSQL real. Cadastro permanece disabled default; seleção/fluxo de
-cadastro, recovery e política de renovação seguem decisões pendentes.
-`app.html` continua acessível sem sessão e o formulário login é demo.
+PostgreSQL real. Cadastro público permanece fechado; provisionamento inicial
+de usuário é pendente/admin-only (CLI não aprovada nem implementada). Recovery
+e política de renovação seguem pendentes. `app.html?demo=1` permanece aberto
+por decisão explícita; o logout UI e proteção geral da aplicação também seguem
+pendentes.
 Sincronização/importação de stores é opt-in futuro; não tocar em localStorage/
 IndexedDB, migração de conta, XP, repetição espaçada ou upload de PDF nesta fase.
 
