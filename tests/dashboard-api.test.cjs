@@ -1,3 +1,4 @@
+const argon2 = require('argon2');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildApp } = require('../dist/server/app.js');
@@ -40,23 +41,15 @@ const config = {
   port: 8123,
   nodeEnv: 'test',
   publicOrigin: origin,
-  registrationEnabled: true,
   sessionTtlSeconds: 86400,
   databaseUrl: 'postgresql://test:test@127.0.0.1:5432/test',
 };
 
-async function register(app, email) {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/api/auth/register',
-    headers: { origin, 'content-type': 'application/json' },
-    payload: { email, password: 'correct-horse-battery' },
-  });
-  assert.equal(response.statusCode, 201);
-  return {
-    userId: response.json().data.user.id,
-    cookie: response.cookies.find(({ name }) => name === 'athena_session').value,
-  };
+async function login(app, repository, email) {
+  await repository.createUser(email, await argon2.hash('correct-horse-battery'));
+  const response = await app.inject({ method: 'POST', url: '/api/auth/login', headers: { origin, 'content-type': 'application/json' }, payload: { email, password: 'correct-horse-battery' } });
+  assert.equal(response.statusCode, 200);
+  return { userId: repository.users.get(email).id, cookie: response.cookies.find(({ name }) => name === 'athena_session').value };
 }
 
 test('dashboard summary requires an active session', async (t) => {
@@ -69,9 +62,10 @@ test('dashboard summary requires an active session', async (t) => {
 
 test('dashboard provider receives only the authenticated user identity', async (t) => {
   const seen = [];
+  const repository = new TestRepository();
   const app = await buildApp({
     config,
-    authRepository: new TestRepository(),
+    authRepository: repository,
     dashboardSummaryProvider: {
       async getSummary(userId) {
         seen.push(userId);
@@ -80,8 +74,8 @@ test('dashboard provider receives only the authenticated user identity', async (
     },
   });
   t.after(() => app.close());
-  const first = await register(app, 'first@example.test');
-  const second = await register(app, 'second@example.test');
+  const first = await login(app, repository, 'first@example.test');
+  const second = await login(app, repository, 'second@example.test');
   const response = await app.inject({
     url: `/api/dashboard/summary?userId=${encodeURIComponent(second.userId)}`,
     headers: { cookie: `athena_session=${first.cookie}` },
@@ -92,9 +86,10 @@ test('dashboard provider receives only the authenticated user identity', async (
 });
 
 test('unimplemented metrics remain explicitly unavailable', async (t) => {
-  const app = await buildApp({ config, authRepository: new TestRepository() });
+  const repository = new TestRepository();
+  const app = await buildApp({ config, authRepository: repository });
   t.after(() => app.close());
-  const user = await register(app, 'unavailable@example.test');
+  const user = await login(app, repository, 'unavailable@example.test');
   const response = await app.inject({
     url: '/api/dashboard/summary',
     headers: { cookie: `athena_session=${user.cookie}` },
@@ -110,13 +105,14 @@ test('unimplemented metrics remain explicitly unavailable', async (t) => {
 });
 
 test('provider failures use the generic internal error response', async (t) => {
+  const repository = new TestRepository();
   const app = await buildApp({
     config,
-    authRepository: new TestRepository(),
+    authRepository: repository,
     dashboardSummaryProvider: { async getSummary() { throw new Error('private provider details'); } },
   });
   t.after(() => app.close());
-  const user = await register(app, 'failure@example.test');
+  const user = await login(app, repository, 'failure@example.test');
   const response = await app.inject({
     url: '/api/dashboard/summary',
     headers: { cookie: `athena_session=${user.cookie}` },

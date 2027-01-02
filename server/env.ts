@@ -3,7 +3,6 @@ export interface ServerConfig {
   port: number;
   nodeEnv: 'development' | 'test' | 'production';
   publicOrigin: string;
-  registrationEnabled: boolean;
   databaseUrl: string;
   sessionTtlSeconds: number;
 }
@@ -47,7 +46,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     port,
     nodeEnv: nodeEnv as ServerConfig['nodeEnv'],
     publicOrigin,
-    registrationEnabled: env.REGISTRATION_ENABLED === 'true',
     databaseUrl,
     sessionTtlSeconds,
   };

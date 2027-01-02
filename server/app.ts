@@ -110,30 +110,6 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     },
   } as const;
 
-  app.post<{ Body: { email: string; password: string } }>('/api/auth/register', {
-    schema: { body: credentialsSchema },
-    config: { rateLimit: { max: 5, timeWindow: '1 minute' } },
-  }, async (request, reply) => {
-    if (!requireSameOrigin(request, reply)) return;
-    if (!config.registrationEnabled) {
-      return reply.code(403).send({ error: { code: 'REGISTRATION_DISABLED', message: 'Registration is disabled.' } });
-    }
-    const email = normalizeEmail(request.body.email);
-    const passwordHash = await argon2.hash(request.body.password, { type: argon2.argon2id });
-    const token = randomBytes(32).toString('base64url');
-    const expiresAt = new Date(now().getTime() + config.sessionTtlSeconds * 1000);
-    try {
-      const user = await authRepository.createAccountWithSession(email, passwordHash, hashToken(token), expiresAt);
-      setSession(reply, token, expiresAt);
-      return reply.code(201).send({ data: { user: { id: user.id, email: user.email } } });
-    } catch (error) {
-      if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002') {
-        return reply.code(409).send({ error: { code: 'REGISTRATION_UNAVAILABLE', message: 'Registration could not be completed.' } });
-      }
-      throw error;
-    }
-  });
-
   app.post<{ Body: { email: string; password: string } }>('/api/auth/login', {
     schema: { body: credentialsSchema },
     config: { rateLimit: { max: 5, timeWindow: '1 minute' } },

@@ -142,7 +142,8 @@ Implementation requirements:
 1. Inspect the current login implementation and identify its existing behavior.
 2. Preserve its layout, visual elements and interactions.
 3. Connect it to the authentication backend.
-4. Implement secure registration and login flows where required.
+4. Implement secure login flows; public registration is closed by decision.
+   Initial user provisioning is admin-only and remains pending (no CLI yet).
 5. Add session persistence and logout.
 6. Protect authenticated routes and user-specific resources.
 7. Handle invalid credentials, expired sessions and network errors.
@@ -366,7 +367,8 @@ unidades, conhecimentos, trilhas e validação de relações ainda pendentes.
   (`/`, `/app.html`, `/folio/`, leitor e bridge) e shutdown gracioso.
 - `User` e `Session` Prisma; email normalizado no app e constraint SQL; migration
   gerada/validada, nunca aplicada. Session guarda SHA-256 de token aleatório.
-- Registro configurável e desligado por padrão, login/logout/me, Argon2id,
+- Cadastro público fechado, provisionamento inicial admin-only pendente (sem
+  CLI), login/logout/me, Argon2id,
   falha genérica, cookies HttpOnly/SameSite=Lax/Secure em produção, expiração
   configurável, rate limiting e verificação exata de Origin nas mutações.
 - Repository contract + adapter Prisma e testes HTTP com repository fake,
@@ -410,8 +412,9 @@ do adapter Prisma aguardam integração com serviço local.
 **Limitações/pendências:** auditoria `npm audit --omit=dev` encontrou 6
 vulnerabilidades transitivas (4 high, 2 moderate; correção sugerida implica
 upgrade major do Prisma/plugin e não foi aplicada). Não houve validação em
-PostgreSQL real. Cadastro permanece disabled default; seleção/fluxo de
-cadastro, recovery e política de renovação seguem decisões pendentes.
+PostgreSQL real. Cadastro público está decidido fechado e não existe rota no
+app; provisionamento inicial é admin-only e ainda não tem CLI. Recovery e
+política de renovação seguem decisões pendentes.
 `app.html` continua acessível sem sessão e o formulário login é demo.
 Sincronização/importação de stores é opt-in futuro; não tocar em localStorage/
 IndexedDB, migração de conta, XP, repetição espaçada ou upload de PDF nesta fase.

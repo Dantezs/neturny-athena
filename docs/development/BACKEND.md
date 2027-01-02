@@ -15,8 +15,6 @@ Variáveis obrigatórias/aceitas:
   (`development`, `test` ou `production`).
 - `PUBLIC_ORIGIN` (padrão `http://127.0.0.1:<PORT>`); mutações autenticadas
   exigem Origin exatamente correspondente.
-- `REGISTRATION_ENABLED` só habilita cadastro se igual a `true`; o padrão é
-  desabilitado.
 - `SESSION_TTL_SECONDS` é limitado a 300–2592000; padrão temporário: 86400
   (24 horas). “Manter conectado”/renovação e recuperação de senha não existem.
 
@@ -33,8 +31,10 @@ HTTP usam repository fake em memória, não simulam operação PostgreSQL.
 
 Tokens de sessão aleatórios são enviados apenas em cookie HttpOnly, SameSite
 Lax, Secure sob `NODE_ENV=production`; somente SHA-256 do token é persistido.
-Senhas usam Argon2id. Cadastro está desligado por padrão, falha de login é
-genérica, e rotas de autenticação são limitadas por IP pelo plugin de rate
+Senhas usam Argon2id. Cadastro público está permanentemente fechado no app; não
+há endpoint nem configuração que o reabra. O provisionamento inicial de usuário
+é admin-only e permanece pendente (ainda sem CLI). Falha de login é genérica,
+e rotas de autenticação são limitadas por IP pelo plugin de rate
 limit. Este baseline ainda requer revisão de segurança operacional, TLS,
 segredos/backup e testes de integração com PostgreSQL antes de qualquer
 exposição pública.
